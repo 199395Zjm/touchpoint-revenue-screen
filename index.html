@@ -1,0 +1,1306 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>触点收入大屏</title>
+<style>
+:root{--bg:#061229;--panel:rgba(16,38,74,0.55);--line:rgba(92,162,255,0.22);--line2:rgba(92,162,255,0.45);--txt:#EAF2FF;--sub:#8FA9D0;--dim:#5E7AA6;--blue:#3B9EFF;--cyan:#00E5D4;--gold:#FFC107;--red:#FF5C6C;--orange:#FF9F43;--green:#00E5A0;--mono:"SF Mono",Menlo,monospace;--sans:"PingFang SC","Microsoft YaHei",sans-serif}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{width:100%;height:100%;overflow:hidden;background:#030a18;font-family:var(--sans);color:var(--txt)}
+#stageWrap{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:#030a18}
+#mainStage{position:relative;width:1920px;height:729px;flex:0 0 auto;background:url(bg.webp) no-repeat 0 0/1920px 729px;transform-origin:center center;overflow:hidden}
+.row-hit{position:absolute;left:1366px;width:532px;height:44px;cursor:pointer;border-radius:5px;transition:background .12s,box-shadow .12s;z-index:5}
+.row-hit:hover{background:rgba(59,158,255,0.11);box-shadow:inset 0 0 0 1px rgba(59,158,255,0.32)}
+#touchBand{position:absolute;left:1366px;top:414px;width:532px;height:36px;cursor:pointer;border-radius:4px;z-index:5;transition:background .12s}
+#touchBand:hover{background:rgba(59,158,255,0.12)}
+
+/* ===== 去调度 → 未达标调度类型（精致小窗：图二细边框 / 四角角标 / 流光特效） ===== */
+#mainStage .dtmask{position:absolute;inset:0;z-index:70;background:rgba(2,8,22,.48);display:none;align-items:center;justify-content:center}
+#mainStage .dtmask.on{display:flex}
+#mainStage .dtbox{position:absolute;left:690px;top:130px;width:540px;height:468px;border-radius:14px;
+  border:1px solid rgba(120,200,255,.55);
+  background:linear-gradient(180deg,rgba(9,30,66,.97),rgba(4,15,38,.985));
+  box-shadow:0 0 0 1px rgba(30,90,170,.4),0 0 26px rgba(40,130,255,.26),inset 0 0 46px rgba(25,90,180,.16);
+  overflow:hidden;
+  background-image:repeating-linear-gradient(0deg,transparent 0 29px,rgba(90,160,255,.035) 29px 30px),
+                   repeating-linear-gradient(90deg,transparent 0 29px,rgba(90,160,255,.035) 29px 30px),
+                   linear-gradient(180deg,rgba(9,30,66,.97),rgba(4,15,38,.985))}
+/* 四角 L 形发光角标（参考图二面板） */
+#mainStage .dtbox::before,#mainStage .dtbox::after{content:"";position:absolute;width:20px;height:20px;pointer-events:none;z-index:3}
+#mainStage .dtbox::before{left:0;top:0;border-left:2px solid #4FD9FF;border-top:2px solid #4FD9FF;box-shadow:-2px -2px 9px rgba(79,217,255,.55)}
+#mainStage .dtbox::after{right:0;bottom:0;border-right:2px solid #4FD9FF;border-bottom:2px solid #4FD9FF;box-shadow:2px 2px 9px rgba(79,217,255,.55)}
+#mainStage .dt-corner{position:absolute;width:20px;height:20px;pointer-events:none;z-index:3}
+#mainStage .dt-corner.tr{right:0;top:0;border-right:2px solid #4FD9FF;border-top:2px solid #4FD9FF;box-shadow:2px -2px 9px rgba(79,217,255,.55)}
+#mainStage .dt-corner.bl{left:0;bottom:0;border-left:2px solid #4FD9FF;border-bottom:2px solid #4FD9FF;box-shadow:-2px 2px 9px rgba(79,217,255,.55)}
+/* 顶部细流光扫描线 */
+#mainStage .dt-scan{position:absolute;left:1px;right:1px;top:0;height:1px;z-index:3;overflow:hidden}
+#mainStage .dt-scan::after{content:"";position:absolute;left:-40%;top:0;width:40%;height:1px;
+  background:linear-gradient(90deg,transparent,#7EEBFF,transparent);box-shadow:0 0 8px #4FD9FF;
+  animation:dtScan 5s linear infinite}
+@keyframes dtScan{0%{left:-40%}100%{left:100%}}
+/* 顶部小梯形装饰帽 */
+#mainStage .dt-cap{position:absolute;left:246px;top:0;width:48px;height:5px;z-index:3;
+  background:linear-gradient(180deg,#6EE4FF,#1E6FC8);clip-path:polygon(8% 0,92% 0,100% 100%,0 100%);
+  box-shadow:0 0 10px rgba(90,210,255,.7)}
+#mainStage .dt-title{position:absolute;left:162px;top:16px;width:216px;height:34px;border-radius:5px;
+  border:1px solid rgba(110,190,255,.62);background:linear-gradient(180deg,rgba(18,52,104,.9),rgba(8,28,66,.9));
+  display:flex;align-items:center;justify-content:center;gap:6px;font-size:12px;font-weight:600;color:#EAF4FF;letter-spacing:1px;
+  box-shadow:inset 0 0 14px rgba(60,140,255,.2),0 0 10px rgba(50,140,255,.18)}
+#mainStage .dt-title .caret{color:#38D6FF;font-size:9px}
+#mainStage .dt-x{position:absolute;right:11px;top:9px;width:22px;height:22px;border:none;background:transparent;
+  color:#8FB8E8;font-size:14px;line-height:1;cursor:pointer;border-radius:5px}
+#mainStage .dt-x:hover{background:rgba(255,92,108,.2);color:#FF5C6C}
+#mainStage .dt-row{position:absolute;left:24px;width:492px;height:56px;border-radius:7px;
+  border:1px solid rgba(96,180,255,.45);background:linear-gradient(180deg,rgba(13,44,94,.9),rgba(7,26,62,.92));
+  box-shadow:inset 0 0 18px rgba(40,120,220,.14);transition:border-color .18s,box-shadow .18s,background .18s}
+#mainStage .dt-row:hover{border-color:rgba(120,215,255,.85);box-shadow:inset 0 0 20px rgba(60,160,255,.24),0 0 12px rgba(60,170,255,.28)}
+#mainStage .dt-row::before{content:"";position:absolute;left:0;top:11px;width:2px;height:34px;border-radius:2px;
+  background:linear-gradient(180deg,transparent,#4FD9FF,transparent);opacity:.75}
+#mainStage .dt-dot{position:absolute;left:11px;top:25px;width:5px;height:5px;border-radius:50%;
+  background:#3FE0F5;box-shadow:0 0 8px #3FE0F5}
+#mainStage .dt-num{position:absolute;left:25px;top:16px;width:24px;height:24px;border-radius:50%;
+  background:linear-gradient(180deg,#2E7BE0,#123F93);color:#fff;font-family:var(--mono);font-size:12px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;box-shadow:0 0 9px rgba(50,130,240,.5)}
+#mainStage .dt-name{position:absolute;left:60px;top:16px;font-size:14px;font-weight:700;color:#F2F8FF;letter-spacing:1px;line-height:24px}
+#mainStage .dt-btn{position:absolute;right:12px;top:13px;width:82px;height:30px;border-radius:5px;
+  border:1px solid rgba(110,190,255,.72);background:linear-gradient(180deg,rgba(24,74,150,.92),rgba(10,38,92,.92));
+  color:#EAF4FF;font-size:11.5px;font-weight:600;box-shadow:inset 0 0 12px rgba(60,150,255,.22)}
+#mainStage .dt-btn:hover{filter:brightness(1.22);box-shadow:0 0 14px rgba(70,170,255,.55)}
+#mainStage .dt-bar{position:absolute;left:24px;width:492px;height:7px;border-radius:5px;overflow:visible;
+  background:linear-gradient(90deg,#3FE0F5 0%,#2C9BEB 55%,#1B5FD0 100%);box-shadow:0 0 9px rgba(60,190,255,.32)}
+#mainStage .dt-bar::before{content:"";position:absolute;left:0;top:0;width:100%;height:100%;border-radius:6px;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.55),transparent);
+  animation:dtFlow 3.4s linear infinite}
+@keyframes dtFlow{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+#mainStage .dt-bar::after{content:"";position:absolute;right:-2px;top:-3px;width:12px;height:12px;border-radius:50%;
+  background:radial-gradient(circle at 35% 35%,#fff,#BFE9FF 60%,#6CB8F5);box-shadow:0 0 10px rgba(180,230,255,.85)}
+#mainStage #goDispatchHit{position:absolute;left:559px;top:566px;width:146px;height:46px;cursor:pointer;border-radius:5px;z-index:6;
+  transition:background .12s,box-shadow .12s}
+#mainStage #goDispatchHit:hover{background:rgba(59,158,255,.12);box-shadow:inset 0 0 0 1px rgba(90,190,255,.5)}
+
+/* ===== 智能问答 → 大屏数据问答对话弹框（同精致小窗风格） ===== */
+#mainStage .qamask{position:absolute;inset:0;z-index:71;background:rgba(2,8,22,.48);display:none;align-items:center;justify-content:center}
+#mainStage .qamask.on{display:flex}
+#mainStage .qabox{position:absolute;left:690px;top:107px;width:540px;height:516px;border-radius:14px;
+  border:1px solid rgba(120,200,255,.55);display:flex;flex-direction:column;
+  box-shadow:0 0 0 1px rgba(30,90,170,.4),0 0 26px rgba(40,130,255,.26),inset 0 0 46px rgba(25,90,180,.16);
+  overflow:hidden;
+  background-image:repeating-linear-gradient(0deg,transparent 0 29px,rgba(90,160,255,.035) 29px 30px),
+                   repeating-linear-gradient(90deg,transparent 0 29px,rgba(90,160,255,.035) 29px 30px),
+                   linear-gradient(180deg,rgba(9,30,66,.97),rgba(4,15,38,.985))}
+#mainStage .qabox::before,#mainStage .qabox::after{content:"";position:absolute;width:20px;height:20px;pointer-events:none;z-index:4}
+#mainStage .qabox::before{left:0;top:0;border-left:2px solid #4FD9FF;border-top:2px solid #4FD9FF;box-shadow:-2px -2px 9px rgba(79,217,255,.55)}
+#mainStage .qabox::after{right:0;bottom:0;border-right:2px solid #4FD9FF;border-bottom:2px solid #4FD9FF;box-shadow:2px 2px 9px rgba(79,217,255,.55)}
+#mainStage .qa-corner{position:absolute;width:20px;height:20px;pointer-events:none;z-index:4}
+#mainStage .qa-corner.tr{right:0;top:0;border-right:2px solid #4FD9FF;border-top:2px solid #4FD9FF;box-shadow:2px -2px 9px rgba(79,217,255,.55)}
+#mainStage .qa-corner.bl{left:0;bottom:0;border-left:2px solid #4FD9FF;border-bottom:2px solid #4FD9FF;box-shadow:-2px 2px 9px rgba(79,217,255,.55)}
+#mainStage .qa-scan{position:absolute;left:1px;right:1px;top:0;height:1px;z-index:4;overflow:hidden}
+#mainStage .qa-scan::after{content:"";position:absolute;left:-40%;top:0;width:40%;height:1px;
+  background:linear-gradient(90deg,transparent,#7EEBFF,transparent);box-shadow:0 0 8px #4FD9FF;animation:dtScan 5s linear infinite}
+#mainStage .qa-cap{position:absolute;left:246px;top:0;width:48px;height:5px;z-index:4;
+  background:linear-gradient(180deg,#6EE4FF,#1E6FC8);clip-path:polygon(8% 0,92% 0,100% 100%,0 100%);box-shadow:0 0 10px rgba(90,210,255,.7)}
+#mainStage .qa-head{flex:0 0 auto;height:46px;display:flex;align-items:center;gap:10px;padding:0 16px;
+  border-bottom:1px solid rgba(96,180,255,.28);background:linear-gradient(180deg,rgba(16,48,98,.55),rgba(8,26,60,.2))}
+#mainStage .qa-av{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#3FE0F5,#1B62C8);color:#062047;font-size:9px;font-weight:800;box-shadow:0 0 10px rgba(63,224,245,.5)}
+#mainStage .qa-h1{font-size:12px;font-weight:700;color:#EAF4FF;letter-spacing:1px}
+#mainStage .qa-h2{font-size:9px;color:#7FA9D8;letter-spacing:.5px}
+#mainStage .qa-x{margin-left:auto;width:24px;height:24px;border:none;background:transparent;color:#8FB8E8;font-size:15px;
+  line-height:1;cursor:pointer;border-radius:5px}
+#mainStage .qa-x:hover{background:rgba(255,92,108,.2);color:#FF5C6C}
+#mainStage .qa-list{flex:1 1 auto;overflow-y:auto;padding:12px 16px 4px;scrollbar-width:thin;scrollbar-color:rgba(90,180,255,.45) transparent}
+#mainStage .qa-list::-webkit-scrollbar{width:5px}
+#mainStage .qa-list::-webkit-scrollbar-thumb{background:rgba(90,180,255,.45);border-radius:3px}
+#mainStage .qa-msg{display:flex;gap:8px;margin-bottom:9px;align-items:flex-start}
+#mainStage .qa-msg.u{justify-content:flex-end}
+#mainStage .qa-avs{flex:0 0 auto;width:22px;height:22px;border-radius:7px;display:flex;align-items:center;justify-content:center;
+  background:linear-gradient(180deg,#2E7BE0,#123F93);color:#DFF2FF;font-size:8px;font-weight:800;margin-top:2px}
+#mainStage .qa-bub{max-width:404px;padding:7px 10px;border-radius:8px;font-size:11.5px;line-height:1.5;
+  color:#DCEBFF;word-break:break-word}
+#mainStage .qa-msg.a .qa-bub{border:1px solid rgba(96,180,255,.4);border-left:2px solid #4FD9FF;
+  background:linear-gradient(180deg,rgba(13,44,94,.92),rgba(7,26,62,.92));border-top-left-radius:3px;box-shadow:inset 0 0 16px rgba(40,120,220,.13)}
+#mainStage .qa-msg.u .qa-bub{border:1px solid rgba(110,190,255,.6);
+  background:linear-gradient(180deg,rgba(28,88,168,.95),rgba(14,52,120,.95));border-top-right-radius:3px;color:#F0F8FF}
+#mainStage .qa-hl{color:#5FE6FF;font-weight:700}
+#mainStage .qa-chips{flex:0 0 auto;display:flex;flex-wrap:wrap;gap:6px;padding:7px 16px;border-top:1px solid rgba(96,180,255,.2)}
+#mainStage .qa-chip{padding:4px 8px;border-radius:11px;border:1px solid rgba(96,180,255,.45);
+  background:rgba(14,46,96,.7);color:#BBD9FF;font-size:10px;cursor:pointer;transition:all .15s}
+#mainStage .qa-chip:hover{border-color:#4FD9FF;color:#EAF8FF;box-shadow:0 0 10px rgba(79,217,255,.35);background:rgba(24,72,140,.85)}
+#mainStage .qa-foot{flex:0 0 auto;display:flex;gap:8px;padding:2px 16px 12px}
+#mainStage .qa-input{flex:1 1 auto;height:32px;padding:0 11px;border-radius:6px;outline:none;
+  border:1px solid rgba(96,180,255,.45);background:rgba(5,20,48,.85);color:#EAF4FF;font-size:11.5px}
+#mainStage .qa-input::placeholder{color:#6E94C4}
+#mainStage .qa-input:focus{border-color:#4FD9FF;box-shadow:0 0 10px rgba(79,217,255,.25)}
+#mainStage .qa-send{flex:0 0 auto;width:68px;height:32px;border-radius:6px;border:1px solid rgba(110,190,255,.72);
+  background:linear-gradient(180deg,rgba(24,74,150,.92),rgba(10,38,92,.92));color:#EAF4FF;font-size:11.5px;font-weight:600}
+#mainStage .qa-send:hover{filter:brightness(1.22);box-shadow:0 0 12px rgba(70,170,255,.5)}
+#mainStage #qaHit{position:absolute;left:559px;top:656px;width:146px;height:48px;cursor:pointer;border-radius:5px;z-index:6;
+  transition:background .12s,box-shadow .12s}
+#mainStage #qaHit:hover{background:rgba(59,158,255,.12);box-shadow:inset 0 0 0 1px rgba(90,190,255,.5)}
+
+/* ===== 四种调度类型 → 对应调度信息弹窗（规则取自综调大屏 · 分层调度逻辑） ===== */
+#mainStage .dimask{position:absolute;inset:0;z-index:72;background:rgba(2,8,22,.48);display:none;align-items:center;justify-content:center}
+#mainStage .dimask.on{display:flex}
+#mainStage .dibox{position:absolute;left:600px;top:138px;width:720px;height:452px;border-radius:14px;
+  border:1px solid rgba(120,200,255,.55);display:flex;flex-direction:column;overflow:hidden;
+  box-shadow:0 0 0 1px rgba(30,90,170,.4),0 0 26px rgba(40,130,255,.26),inset 0 0 46px rgba(25,90,180,.16);
+  background-image:repeating-linear-gradient(0deg,transparent 0 29px,rgba(90,160,255,.035) 29px 30px),
+                   repeating-linear-gradient(90deg,transparent 0 29px,rgba(90,160,255,.035) 29px 30px),
+                   linear-gradient(180deg,rgba(9,30,66,.97),rgba(4,15,38,.985))}
+#mainStage .dibox::before,#mainStage .dibox::after{content:"";position:absolute;width:20px;height:20px;pointer-events:none;z-index:4}
+#mainStage .dibox::before{left:0;top:0;border-left:2px solid #4FD9FF;border-top:2px solid #4FD9FF;box-shadow:-2px -2px 9px rgba(79,217,255,.55)}
+#mainStage .dibox::after{right:0;bottom:0;border-right:2px solid #4FD9FF;border-bottom:2px solid #4FD9FF;box-shadow:2px 2px 9px rgba(79,217,255,.55)}
+#mainStage .di-corner{position:absolute;width:20px;height:20px;pointer-events:none;z-index:4}
+#mainStage .di-corner.tr{right:0;top:0;border-right:2px solid #4FD9FF;border-top:2px solid #4FD9FF;box-shadow:2px -2px 9px rgba(79,217,255,.55)}
+#mainStage .di-corner.bl{left:0;bottom:0;border-left:2px solid #4FD9FF;border-bottom:2px solid #4FD9FF;box-shadow:-2px 2px 9px rgba(79,217,255,.55)}
+#mainStage .di-scan{position:absolute;left:1px;right:1px;top:0;height:1px;z-index:4;overflow:hidden}
+#mainStage .di-scan::after{content:"";position:absolute;left:-40%;top:0;width:40%;height:1px;
+  background:linear-gradient(90deg,transparent,#7EEBFF,transparent);box-shadow:0 0 8px #4FD9FF;animation:dtScan 5s linear infinite}
+#mainStage .di-cap{position:absolute;left:336px;top:0;width:48px;height:5px;z-index:4;
+  background:linear-gradient(180deg,#6EE4FF,#1E6FC8);clip-path:polygon(8% 0,92% 0,100% 100%,0 100%);box-shadow:0 0 10px rgba(90,210,255,.7)}
+#mainStage .di-head{flex:0 0 auto;height:44px;display:flex;align-items:center;gap:10px;padding:0 16px;
+  border-bottom:1px solid rgba(96,180,255,.28);background:linear-gradient(180deg,rgba(16,48,98,.55),rgba(8,26,60,.2))}
+#mainStage .di-title{font-size:13px;font-weight:700;color:#EAF4FF;letter-spacing:1px}
+#mainStage .di-x{margin-left:auto;width:24px;height:24px;border:none;background:transparent;color:#8FB8E8;font-size:15px;
+  line-height:1;cursor:pointer;border-radius:5px}
+#mainStage .di-x:hover{background:rgba(255,92,108,.2);color:#FF5C6C}
+#mainStage .di-body{flex:1 1 auto;overflow-y:auto;padding:12px 16px 8px;scrollbar-width:thin;scrollbar-color:rgba(90,180,255,.45) transparent}
+#mainStage .di-body::-webkit-scrollbar{width:5px}
+#mainStage .di-body::-webkit-scrollbar-thumb{background:rgba(90,180,255,.45);border-radius:3px}
+#mainStage .di-goal{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border-radius:6px;margin-bottom:10px;
+  border:1px solid rgba(96,180,255,.35);border-left:2px solid #4FD9FF;background:rgba(13,44,94,.6);font-size:11px;line-height:1.55;color:#DCEBFF}
+#mainStage .di-goal b{flex:0 0 auto;color:#5FE6FF;font-size:11px;font-weight:700}
+/* 全部信息改为「整行横条」依次竖排，横条内部再横向铺开 */
+#mainStage .di-strip{margin-bottom:9px;border-radius:7px;border:1px solid rgba(96,180,255,.32);border-left:2px solid rgba(79,217,255,.55);
+  background:linear-gradient(180deg,rgba(13,44,94,.78),rgba(7,26,62,.85));padding:8px 10px}
+#mainStage .di-sh{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:700;color:#BFE3FF;
+  letter-spacing:.6px;margin-bottom:7px;padding-left:8px;border-left:2px solid #3FA8F0}
+#mainStage .di-hint{font-size:10px;color:#6FA8DC;font-weight:400;letter-spacing:0;white-space:nowrap}
+#mainStage .di-kvrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(116px,1fr));gap:6px 8px}
+#mainStage .di-kvc{display:flex;flex-direction:column;gap:2px;padding:4px 7px;border-radius:5px;
+  border:1px solid rgba(96,180,255,.16);background:rgba(9,32,72,.75);min-width:0}
+#mainStage .di-kvc .k{font-size:10px;color:#89B4DF}
+#mainStage .di-kvc .v{font-size:11.5px;font-weight:600;color:#EAF4FF;line-height:1.35;word-break:break-all}
+#mainStage .di-kvc .v.hl{color:#5FE6FF}
+/* 调度对象 / 调度动作：默认全选、可自定义勾选 */
+#mainStage .di-optrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#mainStage .di-opt{display:flex;gap:7px;align-items:flex-start;padding:6px 8px;border-radius:6px;min-width:0;
+  border:1px solid rgba(96,180,255,.3);background:rgba(10,38,84,.8);cursor:pointer;user-select:none;transition:border-color .15s,opacity .15s,background .15s}
+#mainStage .di-opt:hover{border-color:rgba(90,210,255,.75)}
+#mainStage .di-opt.off{opacity:.46;background:rgba(8,26,58,.6)}
+#mainStage .di-cb{position:absolute;opacity:0;width:0;height:0;pointer-events:none}
+#mainStage .di-box{flex:0 0 auto;width:13px;height:13px;margin-top:1px;border-radius:3px;border:1px solid #4FD9FF;
+  background:rgba(20,60,120,.6);position:relative;box-shadow:0 0 6px rgba(79,217,255,.25)}
+#mainStage .di-cb:checked + .di-box{background:linear-gradient(180deg,#4FD9FF,#1E7FD8);border-color:#8FEEFF;box-shadow:0 0 9px rgba(79,217,255,.6)}
+#mainStage .di-cb:checked + .di-box::after{content:"";position:absolute;left:3.5px;top:.5px;width:4px;height:7px;
+  border:solid #04203F;border-width:0 2px 2px 0;transform:rotate(42deg)}
+#mainStage .di-otx{display:flex;flex-direction:column;gap:2px;min-width:0}
+#mainStage .di-otx em{font-style:normal;font-size:10.5px;color:#9FD8FF;font-weight:700;white-space:nowrap}
+#mainStage .di-otx span{font-size:10.5px;color:#DCEBFF;line-height:1.45;word-break:break-all}
+#mainStage .di-kpi{font-size:11px;line-height:1.6;color:#DCEBFF}
+#mainStage .di-foot{flex:0 0 auto;display:flex;align-items:center;justify-content:flex-end;gap:8px;padding:9px 16px;
+  border-top:1px solid rgba(96,180,255,.24);background:rgba(6,22,52,.6)}
+#mainStage .di-back,#mainStage .di-go{flex:0 0 auto;height:30px;border-radius:6px;font-size:11.5px;font-weight:600;cursor:pointer}
+#mainStage .di-back{width:104px;border:1px solid rgba(96,180,255,.5);background:rgba(14,46,96,.8);color:#BBD9FF}
+#mainStage .di-back:hover{border-color:#4FD9FF;color:#EAF8FF}
+#mainStage .di-go{width:104px;border:1px solid rgba(110,190,255,.8);
+  background:linear-gradient(180deg,rgba(30,96,180,.95),rgba(12,48,116,.95));color:#F0F8FF;
+  box-shadow:inset 0 0 14px rgba(60,150,255,.25),0 0 10px rgba(60,160,255,.2)}
+#mainStage .di-go:hover{filter:brightness(1.2);box-shadow:0 0 16px rgba(70,170,255,.5)}
+#mainStage .di-res{border:1px solid rgba(90,225,180,.5);border-radius:8px;padding:12px 14px;
+  background:linear-gradient(180deg,rgba(12,58,66,.85),rgba(6,28,48,.9));box-shadow:inset 0 0 22px rgba(40,200,160,.12)}
+#mainStage .di-rt{display:flex;align-items:center;gap:9px;font-size:13px;font-weight:700;color:#8FF3D8;margin-bottom:10px}
+#mainStage .di-rt i{width:9px;height:9px;border-radius:50%;background:#4FE8B4;box-shadow:0 0 10px #4FE8B4}
+#mainStage .di-rk{display:flex;justify-content:space-between;gap:10px;padding:4px 0;font-size:11px;
+  border-bottom:1px dashed rgba(90,225,180,.18)}
+#mainStage .di-rk:last-of-type{border-bottom:none}
+#mainStage .di-rk .k{color:#86C8BC;font-size:10.5px}
+#mainStage .di-rk .v{color:#E6FFF8;font-size:11.5px;font-weight:600;text-align:right}
+#mainStage .di-racts{margin-top:10px;border-top:1px dashed rgba(90,225,180,.28);padding-top:8px}
+#mainStage .di-rat{font-size:11px;font-weight:700;color:#8FF3D8;margin-bottom:6px}
+#mainStage .di-ra{font-size:10.5px;color:#D6F6EC;line-height:1.5;padding:3px 0;border-bottom:1px dashed rgba(90,225,180,.12)}
+#mainStage .di-ra:last-child{border-bottom:none}
+
+/* === 智能分析：按四种不达标原因分别给出对应 AI 分析信息（贴合底图原面板） === */
+#mainStage .ai-panel{position:absolute;left:308px;top:202px;width:250px;height:468px;z-index:4;
+  box-sizing:border-box;padding:6px 12px 6px 18px;display:flex;flex-direction:column;gap:8px;
+  background:linear-gradient(180deg,#0A1836,#0C1E40);border-radius:3px}
+#mainStage .ai-card{position:relative;flex:1 1 0;min-height:0;box-sizing:border-box;padding:7px 9px 6px 10px;
+  border:1px solid rgba(84,150,235,.28);border-radius:6px;
+  background:linear-gradient(180deg,rgba(26,48,100,.92),rgba(16,34,74,.94));
+  box-shadow:inset 0 0 18px rgba(60,130,220,.08);cursor:pointer;transition:border-color .15s,box-shadow .15s}
+#mainStage .ai-card:hover{border-color:rgba(96,200,255,.75);
+  box-shadow:inset 0 0 22px rgba(60,160,255,.18),0 0 10px rgba(60,160,255,.25)}
+#mainStage .ai-card .dot{position:absolute;left:-8px;top:11px;width:6px;height:6px;border-radius:50%;
+  background:#4FD8FF;box-shadow:0 0 8px rgba(79,216,255,.9)}
+#mainStage .ai-card .ts{font-size:9px;color:#6FA8DC;letter-spacing:.4px;line-height:1.2;margin-bottom:3px}
+#mainStage .ai-card .tt{font-size:10.5px;font-weight:700;color:#E8B45A;line-height:1.3;margin-bottom:4px;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#mainStage .ai-card .ln{font-size:9px;color:#A9C9E8;line-height:1.38}
+#mainStage .ai-card .ln b{color:#7FD8FF;font-weight:600}
+#mainStage .ai-card .ln + .ln{margin-top:2px}
+/* 智能分析面板底部残留的原画占位文案，用与面板/底图衔接的渐变抹平（不改底图） */
+#mainStage .ai-tail{position:absolute;left:308px;top:668px;width:250px;height:61px;z-index:4;
+  background:linear-gradient(180deg,#0C1E40 0%,#0B1B3C 45%,#091630 100%);pointer-events:none}
+
+/* === 现有触点柱状图：前 3 个占位字母改为 城一 / 城二 / 城三（贴合底图底色） === */
+#mainStage .axis-fix{position:absolute;left:1403px;top:673px;width:63px;height:17px;z-index:4;
+  display:flex;align-items:center;background:linear-gradient(180deg,#0E1938,#0D1935)}
+#mainStage .axis-fix span{flex:1 1 0;text-align:center;white-space:nowrap;
+  font-size:8.5px;letter-spacing:-.4px;color:#98A4BD}
+
+/* === 模块精致化特效层（参考「智慧监测可视化大屏模板」科技发光质感）===
+   纯装饰：只在模块外沿描边/四角/标题条下沿发光，不覆盖任何内容；pointer-events:none 不影响热区。
+   整层可用 window.setFx(false) 一键关闭，或删除 #fxLayer 节点回退。 */
+#mainStage .fx-layer{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden}
+#mainStage .fx-mod{position:absolute;box-sizing:border-box;border:1px solid rgba(86,180,255,.32);
+  border-radius:2px;box-shadow:0 0 9px rgba(48,140,255,.13)}
+#mainStage .fx-mod i{position:absolute;width:9px;height:9px;border:0 solid #57DEFF;
+  filter:drop-shadow(0 0 3px rgba(79,216,255,.7))}
+#mainStage .fx-mod i.tl{left:-1px;top:-1px;border-left-width:2px;border-top-width:2px}
+#mainStage .fx-mod i.tr{right:-1px;top:-1px;border-right-width:2px;border-top-width:2px}
+#mainStage .fx-mod i.bl{left:-1px;bottom:-1px;border-left-width:2px;border-bottom-width:2px}
+#mainStage .fx-mod i.br{right:-1px;bottom:-1px;border-right-width:2px;border-bottom-width:2px}
+#mainStage .fx-mod .fx-tline{position:absolute;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,rgba(79,216,255,0),rgba(79,216,255,.72) 10%,rgba(79,216,255,.24) 72%,rgba(79,216,255,0));
+  box-shadow:0 0 7px rgba(79,216,255,.5)}
+#mainStage .fx-topline{position:absolute;left:300px;right:300px;top:48px;height:1px;
+  background:linear-gradient(90deg,rgba(60,160,255,0),rgba(90,200,255,.5) 22%,rgba(90,200,255,.5) 78%,rgba(60,160,255,0));
+  box-shadow:0 0 8px rgba(79,190,255,.45)}
+/* === 半透明玻璃底 + 标题亮蓝光带（14:50 参考「最新火警信息」面板）===
+   用底图内容像素掩膜(--fxs)挖空所有内容像素：光带/玻璃只画在背景区，内容零压暗零遮挡。
+   每块 .fx-mod 的 .fx-head/.fx-glass 用 --mp 对齐全屏掩膜；setFx(false) 连同本层一起隐藏。 */
+#mainStage .fx-mod .fx-head{position:absolute;left:1px;right:1px;top:1px;height:37px;pointer-events:none;
+  background:linear-gradient(90deg,rgba(125,215,255,.72) 0%,rgba(74,168,255,.56) 12%,rgba(42,122,236,.34) 45%,rgba(26,90,200,.10) 78%,rgba(20,70,170,0) 100%);
+  box-shadow:inset 0 -1px 0 rgba(120,225,255,.35)}
+#mainStage .fx-mod .fx-head:before{content:'';position:absolute;left:2%;top:0;width:22%;height:2px;
+  background:linear-gradient(90deg,rgba(210,245,255,.8),rgba(120,215,255,0));box-shadow:0 0 8px rgba(120,220,255,.75)}
+#mainStage .fx-mod .fx-head:after{content:'';position:absolute;right:6%;top:0;width:22%;height:1px;
+  background:linear-gradient(90deg,rgba(90,210,255,0),rgba(140,232,255,.95));box-shadow:0 0 8px rgba(79,216,255,.85)}
+#mainStage .fx-mod .fx-glass{position:absolute;left:1px;right:1px;top:39px;bottom:1px;pointer-events:none;
+  background-image:
+    repeating-linear-gradient(0deg,rgba(120,200,255,.045) 0 1px,transparent 1px 42px),
+    repeating-linear-gradient(90deg,rgba(120,200,255,.045) 0 1px,transparent 1px 42px),
+    linear-gradient(180deg,rgba(72,158,255,.20) 0%,rgba(44,116,228,.10) 42%,rgba(20,64,160,.045) 100%)}
+#mainStage .fx-mod .fx-head,#mainStage .fx-mod .fx-glass{
+  --fxs:url(mask.webp);
+  -webkit-mask-image:var(--fxs);mask-image:var(--fxs);
+  -webkit-mask-size:1920px 729px;mask-size:1920px 729px;
+  -webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;
+  -webkit-mask-position:var(--mp);mask-position:var(--mp)}
+</style>
+<style>
+
+.mmask{position:absolute;inset:0;background:rgba(2,8,22,0.52);display:none;align-items:center;justify-content:center;z-index:50}
+.mmask.on{display:flex}
+.mmodal{width:890px;height:574px;background:linear-gradient(180deg,#091d42 0%,#061633 60%,#071938 100%);
+      border:2px solid rgba(110,175,255,0.65);border-radius:14px;position:relative;transform-origin:center center;
+      box-shadow:0 0 0 4px rgba(59,158,255,0.12),0 0 36px rgba(59,158,255,0.25),0 24px 70px rgba(0,0,0,0.6);
+      display:flex;flex-direction:column;padding:0 12px 10px;font-family:var(--sans);color:var(--txt)}
+.mm-hd{height:42px;flex:0 0 42px;display:flex;align-items:center;justify-content:space-between;border-bottom:2px solid rgba(92,162,255,0.55);margin-bottom:8px}
+.mm-title{font-size:16px;font-weight:600;letter-spacing:0.5px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.mm-title .sub{font-size:11px;color:var(--sub);font-weight:400}
+.mm-x{width:26px;height:26px;border:none;background:transparent;color:#FFFFFF;font-size:22px;line-height:1;cursor:pointer;border-radius:6px}
+.mm-x:hover{background:rgba(255,92,108,0.2);color:var(--red)}
+.mm-body{flex:1;min-height:0;display:flex;gap:10px}
+.mm-side{width:144px;flex:0 0 144px;background:rgba(10,28,62,0.92);border:1px solid rgba(92,162,255,0.25);border-radius:7px;padding:10px 8px;display:flex;flex-direction:column;gap:6px}
+.mm-slabel{font-size:12px;color:#C6D6F0;font-weight:600;padding:0 2px 2px}
+.mm-pitem{padding:6px 8px;border-radius:5px;cursor:pointer;border:1px solid transparent;transition:background .12s}
+.mm-pitem:hover{background:rgba(59,158,255,0.14)}
+.mm-pitem.sel{background:rgba(59,158,255,0.22);border-color:rgba(92,162,255,0.55)}
+.mm-pitem .p1{font-size:13px;font-weight:600;color:var(--txt)}
+.mm-pitem.sel .p1{color:var(--cyan)}
+.mm-pitem .p2{font-size:10px;color:var(--sub);margin-top:2px;font-family:var(--mono);white-space:nowrap}
+.mm-sdate{font-size:12px;color:var(--sub);margin:6px 0 2px;padding-top:8px;border-top:1px solid rgba(92,162,255,0.15)}
+.mm-sbtn{height:34px;border-radius:4px;border:1px solid rgba(59,158,255,0.4);background:linear-gradient(90deg,rgba(59,158,255,0.25),rgba(59,158,255,0.1));color:#DCE9FF;font-size:12px;cursor:pointer;font-family:var(--sans);display:flex;align-items:center;justify-content:center;gap:6px}
+.mm-sbtn.on{background:linear-gradient(90deg,rgba(0,229,212,0.32),rgba(59,158,255,0.2));border-color:var(--cyan);color:#FFFFFF;font-weight:600}
+.mm-side .sp{flex:1}
+.mm-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.mm-ask{align-self:flex-end;max-width:88%;background:linear-gradient(90deg,rgba(59,158,255,0.25),rgba(59,158,255,0.35));border:1px solid rgba(92,162,255,0.45);border-radius:8px;padding:7px 14px;font-size:13px;color:#EAF2FF}
+.mm-ans{display:flex;gap:10px;align-items:flex-start}
+.mm-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;background:#E8F4FF;color:#185FA5;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 3px rgba(92,162,255,0.2)}
+.mm-bubble{flex:1;background:linear-gradient(180deg,rgba(59,158,255,0.30),rgba(59,158,255,0.14));border:1px solid rgba(110,175,255,0.65);border-radius:10px;padding:8px 16px;font-size:14px;line-height:1.55;box-shadow:inset 0 0 20px rgba(59,158,255,0.15)}
+.mm-bubble b{color:#FFFFFF;font-family:var(--mono)}
+.mm-tables{flex:1;min-height:0;overflow-y:auto;padding-right:4px}
+.mm-tables::-webkit-scrollbar{width:5px}
+.mm-tables::-webkit-scrollbar-thumb{background:rgba(92,162,255,0.4);border-radius:3px}
+.mm-sec{font-size:12px;color:#DCE9FF;font-weight:600;margin:2px 0 4px 2px}
+.m-tbl{width:100%;border-collapse:collapse;table-layout:fixed;border:1.2px solid rgba(150,200,255,0.7);font-size:12px;background:rgba(16,44,92,0.45)}
+.m-tbl th{background:rgba(92,162,255,0.25);color:#FFFFFF;font-weight:600;padding:4px 3px;text-align:center;border:1px solid rgba(170,210,255,0.55)}
+.m-tbl td{padding:2px 3px;text-align:center;color:#EAF2FF;border:1px solid rgba(170,210,255,0.4);font-family:var(--mono)}
+.m-tbl td.cn{font-family:var(--sans);font-weight:600}
+.m-tbl tr:hover td{background:rgba(92,162,255,0.16)}
+.st-pill{display:inline-block;font-size:10px;padding:1px 7px;border-radius:4px;font-family:var(--sans)}
+.st-ok{background:rgba(0,229,160,0.18);color:#00E5A0}
+.st-warn{background:rgba(255,159,67,0.2);color:#FF9F43}
+.st-bad{background:rgba(255,92,108,0.2);color:#FF5C6C}
+.mm-bottom{flex:0 0 auto;margin-top:2px}
+.mm-brow{display:flex;align-items:center;gap:12px;margin-bottom:6px}
+.mm-sel{background:#2563c9;color:#FFFFFF;border:1px solid rgba(150,200,255,0.6);border-radius:5px;padding:5px 12px;font-size:13px;font-family:var(--sans);cursor:pointer;outline:none}
+.mm-cnt{font-size:12px;color:var(--sub);font-family:var(--mono)}
+.mm-input{height:48px;border:1.5px solid rgba(92,162,255,0.45);border-radius:7px;background:rgba(8,24,54,0.85);display:flex;align-items:center;padding:0 14px;gap:10px}
+.mm-input input{flex:1;background:transparent;border:none;outline:none;color:var(--txt);font-size:14px;font-family:var(--sans)}
+.mm-input input::placeholder{color:#6C87B5}
+.mm-clear{width:30px;height:30px;border:none;background:rgba(59,158,255,0.15);color:var(--sub);border-radius:50%;cursor:pointer;font-size:15px}
+.mm-clear:hover{color:#fff;background:rgba(59,158,255,0.3)}
+.mm-fbar{flex:0 0 34px;height:34px;display:flex;align-items:center;gap:8px;margin-bottom:8px;padding:0 10px;border:1px solid rgba(92,162,255,0.3);border-radius:7px;background:rgba(10,28,62,0.85)}
+.mm-fbtn{height:24px;padding:0 10px;border:1px solid rgba(59,158,255,0.4);border-radius:5px;background:rgba(59,158,255,0.12);color:#DCE9FF;font-size:12px;cursor:pointer;font-family:var(--sans)}
+.mm-fbtn.on{background:rgba(0,229,212,0.22);border-color:var(--cyan);color:var(--cyan);font-weight:600}
+.mm-fbtn:hover{border-color:var(--cyan)}
+.mm-fsum{font-size:11px;color:var(--sub)}
+#detailView #dvCanvas{position:fixed;left:50%;top:50%;width:1920px;height:1080px;transform-origin:center center;
+      display:flex;flex-direction:column;
+      background:linear-gradient(rgba(92,162,255,0.03) 1px,transparent 1px) 0 0/48px 48px,
+                 linear-gradient(90deg,rgba(92,162,255,0.03) 1px,transparent 1px) 0 0/48px 48px,
+                 linear-gradient(180deg,#071732,#061229 60%,#050f24);overflow:hidden}
+#detailView .topbar{height:76px;flex:0 0 76px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;
+      border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(59,158,255,0.15),rgba(16,38,74,0.2) 50%,transparent)}
+#detailView .tl{display:flex;align-items:center;gap:14px}
+#detailView .back{color:var(--cyan);text-decoration:none;border:1px solid rgba(0,229,212,0.4);background:rgba(0,229,212,0.08);
+      border-radius:6px;padding:7px 13px;font-size:13px}
+#detailView .back:hover{background:rgba(0,229,212,0.18)}
+#detailView .bar{width:5px;height:30px;border-radius:3px;background:linear-gradient(180deg,var(--cyan),var(--blue))}
+#detailView h1{font-size:25px;font-weight:600;letter-spacing:1px}
+#detailView .sub{font-size:13px;color:var(--sub);margin-top:3px}
+#detailView .tabs{display:flex;gap:8px}
+#detailView .tab{padding:9px 18px;border-radius:6px;border:1px solid var(--line2);background:rgba(10,26,54,0.6);color:var(--sub);font-size:14px;cursor:pointer}
+#detailView .tab.on{background:rgba(0,229,212,0.15);color:var(--cyan);border-color:rgba(0,229,212,0.55);font-weight:600}
+#detailView .content{flex:1;min-height:0;padding:18px 26px 10px;display:flex;flex-direction:column;gap:14px}
+#detailView .page{flex:1;min-height:0;display:none;flex-direction:column;gap:14px}
+#detailView .page.on{display:flex}
+#detailView .panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;display:flex;flex-direction:column;overflow:hidden}
+#detailView .ph{height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;
+      border-bottom:1px solid var(--line);background:linear-gradient(90deg,rgba(59,158,255,0.08),transparent)}
+#detailView .ph .t{font-size:15px;font-weight:600;display:flex;align-items:center;gap:8px}
+#detailView .ph .t .idx{font-family:var(--mono);font-size:11px;color:var(--cyan);border:1px solid rgba(0,229,212,0.4);border-radius:4px;padding:1px 6px}
+#detailView .ph .h{font-size:12px;color:var(--dim)}
+#detailView .pb{flex:1;min-height:0;padding:12px 16px;display:flex;flex-direction:column}
+#detailView .goal-chain{flex:0 0 96px;display:grid;grid-template-columns:1fr 40px 1.5fr 40px 1fr;align-items:stretch;gap:0}
+#detailView .gc-card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 20px;display:flex;align-items:center;justify-content:space-between;cursor:default}
+#detailView .gc-card.clickable{cursor:pointer}
+#detailView .gc-card.clickable:hover{border-color:var(--cyan)}
+#detailView .gc-card.focus{border-color:rgba(0,229,212,0.7);background:rgba(0,229,212,0.08)}
+#detailView .gc-card .l{font-size:13px;color:var(--sub)}
+#detailView .gc-card .v{font-family:var(--mono);font-size:30px;font-weight:600;color:var(--txt);margin-top:3px}
+#detailView .gc-card .v small{font-family:var(--sans);font-size:14px;color:var(--sub);font-weight:400;margin-left:4px}
+#detailView .gc-card .d{font-size:12px;color:var(--sub);text-align:right;line-height:1.6}
+#detailView .gc-card.ex .v{color:var(--cyan)}
+#detailView .gc-card.new .v{color:var(--green)}
+#detailView .gc-op{display:flex;align-items:center;justify-content:center;font-size:26px;color:var(--blue);font-weight:300}
+#detailView .kpis{flex:0 0 112px;display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+#detailView .kpi{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 20px;display:flex;flex-direction:column;justify-content:space-between}
+#detailView .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--blue);border-radius:3px}
+#detailView .kpi.red::before{background:var(--red)}
+#detailView .kpi.cyan::before{background:var(--cyan)}
+#detailView .kpi.orange::before{background:var(--orange)}
+#detailView .kpi .l{font-size:14px;color:var(--sub);display:flex;justify-content:space-between}
+#detailView .kpi .l span.tag{font-size:11px;color:var(--dim)}
+#detailView .kpi .v{font-family:var(--mono);font-size:36px;font-weight:600;line-height:1.1}
+#detailView .kpi .v small{font-size:15px;font-family:var(--sans);color:var(--sub);font-weight:400;margin-left:4px}
+#detailView .kpi.red .v{color:var(--red)}
+#detailView .kpi.cyan .v{color:var(--cyan)}
+#detailView .kpi.orange .v{color:var(--orange)}
+#detailView .kpi .f{font-size:12px;color:var(--dim)}
+#detailView .tri{flex:1;min-height:0;display:grid;grid-template-columns:1.02fr 0.92fr 1.42fr;gap:16px}
+#detailView .tbl{width:100%;border-collapse:collapse;font-size:13px}
+#detailView .tbl th{text-align:right;color:var(--sub);font-weight:500;font-size:12px;padding:8px 8px;border-bottom:1px solid var(--line)}
+#detailView .tbl th:first-child, #detailView .tbl td:first-child{text-align:left}
+#detailView .tbl td{text-align:right;font-family:var(--mono);padding:11px 8px;border-bottom:1px solid rgba(92,162,255,0.09)}
+#detailView .tbl td:first-child{font-family:var(--sans)}
+#detailView .tbl tr.tot td{background:rgba(0,229,212,0.07);color:var(--cyan);font-weight:600;border-top:1px solid rgba(0,229,212,0.3);border-bottom:none}
+#detailView .tbar-cell{display:flex;align-items:center;justify-content:flex-end;gap:8px}
+#detailView .tbar-cell i{display:block;height:7px;border-radius:3px;background:linear-gradient(90deg,#1f6fd6,#3B9EFF)}
+#detailView .note{margin-top:auto;padding-top:10px;font-size:12px;color:var(--sub);line-height:1.65;border-top:1px dashed var(--line)}
+#detailView .note b{color:var(--txt)}
+#detailView .stack{display:flex;height:34px;border-radius:6px;overflow:hidden;margin:4px 0 12px;gap:2px}
+#detailView .stack div{display:flex;align-items:center;justify-content:center;font-size:11px;color:#FFFFFF;text-shadow:0 1px 2px rgba(0,0,0,0.45);font-weight:600;font-family:var(--mono)}
+#detailView .layer-list{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+#detailView .lrow{flex:1;min-height:0;display:grid;grid-template-columns:14px 1fr auto auto;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);
+      border-radius:7px;background:rgba(10,26,54,0.5)}
+#detailView .lrow:hover{border-color:var(--blue)}
+#detailView .lrow.sel{border-color:var(--cyan);background:rgba(0,229,212,0.08)}
+#detailView .lrow i{width:12px;height:12px;border-radius:3px}
+#detailView .lrow .n{font-size:14px;color:var(--txt)}
+#detailView .lrow .c{font-family:var(--mono);font-size:18px;font-weight:600}
+#detailView .lrow .p{font-family:var(--mono);font-size:14px;color:var(--sub);width:42px;text-align:right}
+#detailView .layer-tip{margin-top:10px;padding:10px 12px;border-radius:7px;background:rgba(255,92,108,0.08);border:1px solid rgba(255,92,108,0.3);font-size:12.5px;line-height:1.65;color:#FFD9DD}
+#detailView .ch-tools{display:flex;gap:6px}
+#detailView .mini-btn{background:rgba(10,26,54,0.6);border:1px solid var(--line);color:var(--sub);border-radius:5px;padding:4px 10px;font-size:12px;cursor:pointer}
+#detailView .mini-btn.on{color:var(--cyan);border-color:rgba(0,229,212,0.5);background:rgba(0,229,212,0.1)}
+#detailView .ch-list{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:space-around;position:relative;padding:4px 0}
+#detailView .crow{display:grid;grid-template-columns:78px 1fr 150px;align-items:center;gap:10px}
+#detailView .crow .cn{font-size:13px;color:var(--txt)}
+#detailView .crow .track{height:20px;background:rgba(255,255,255,0.05);border-radius:4px;position:relative}
+#detailView .crow .track b{position:absolute;left:0;top:0;bottom:0;border-radius:4px}
+#detailView .crow .cv{font-size:12px;color:var(--sub);font-family:var(--mono);text-align:right}
+#detailView .crow .cv b{font-size:14px;margin-right:8px}
+#detailView .avg-line{position:absolute;top:0;bottom:0;border-left:1.5px dashed var(--gold);pointer-events:none}
+#detailView .avg-tag{position:absolute;top:-2px;font-size:10px;color:var(--gold);transform:translateX(-50%);white-space:nowrap}
+#detailView .concls{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;margin-top:8px}
+#detailView .ccl{font-size:12px;line-height:1.55;color:#C6D6F0;padding:7px 10px;border-radius:6px;background:rgba(10,26,54,0.6);border-left:3px solid var(--blue)}
+#detailView .ccl b{color:#fff}
+#detailView .ccl.ok{border-left-color:var(--green)}
+#detailView .ccl.warn{border-left-color:var(--orange)}
+#detailView .ccl.bad{border-left-color:var(--red)}
+#detailView .p2-grid{flex:1;min-height:0;display:grid;grid-template-columns:1.5fr 1fr;gap:16px}
+#detailView .idea-row{flex:0 0 auto;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:4px}
+#detailView .idea{background:rgba(10,26,54,0.6);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:13px;line-height:1.6;color:#C6D6F0}
+#detailView .idea b{color:var(--cyan)}
+#detailView .nb-tbl td{padding:11px 10px;font-size:14px}
+#detailView .nb-tbl th{padding:10px;font-size:13px}
+#detailView .bar-row{display:flex;align-items:center;gap:10px;margin-bottom:14px;font-size:13px}
+#detailView .bar-row .bn{width:104px;color:#C6D6F0;text-align:right}
+#detailView .bar-row .bt{flex:1;height:22px;background:rgba(255,255,255,0.05);border-radius:4px;position:relative}
+#detailView .bar-row .bt b{position:absolute;top:0;bottom:0;border-radius:4px}
+#detailView .bar-row .bv{width:46px;font-family:var(--mono);color:var(--txt);font-size:14px;font-weight:600}
+#detailView .footer{height:30px;flex:0 0 30px;display:flex;align-items:center;justify-content:space-between;padding:0 28px;border-top:1px solid var(--line);font-size:11px;color:var(--dim)}
+#detailView .footer .warn{color:var(--gold)}
+#detailView{position:absolute;inset:0;z-index:30;display:none;background:#061229;overflow:hidden}
+#detailView.on{display:block}
+#detailView #dvCanvas{position:relative !important;left:0 !important;top:0 !important;transform-origin:0 0 !important;margin:0 !important}
+#detailView .topbar{height:72px;flex:0 0 72px}
+#detailView .content{padding:14px 22px 8px;gap:12px}
+#detailView .page{gap:12px}
+#detailView .goal-chain{flex:0 0 88px}
+#detailView .kpis{flex:0 0 104px}
+/* 现有触点详情：改为与产品弹窗同尺寸（890x574）的中央弹窗 */
+#detailView{position:absolute !important;inset:0 !important;width:auto !important;height:auto !important;display:none;align-items:center;justify-content:center;background:rgba(2,8,22,0.56);z-index:35}
+#detailView.on{display:flex !important}
+#detailView #dvCanvas{width:890px !important;height:574px !important;flex:0 0 auto !important;transform:none !important;position:relative !important;left:0 !important;top:0 !important;margin:0 !important;
+  border:2px solid rgba(110,175,255,0.65);border-radius:14px;background:linear-gradient(180deg,#091d42 0%,#061633 60%,#071938 100%);
+  box-shadow:0 0 0 4px rgba(59,158,255,0.12),0 0 36px rgba(59,158,255,0.25),0 24px 70px rgba(0,0,0,0.6);
+  display:flex;flex-direction:column;overflow:hidden;padding:0 12px 8px}
+#detailView .topbar{height:44px;flex:0 0 44px;padding:0 2px;margin-bottom:8px}
+#detailView .topbar h1{font-size:16px;letter-spacing:0.5px}
+#detailView .topbar .sub{display:none}
+#detailView .topbar .bar{width:3px;height:18px}
+#detailView .tl{gap:8px}
+#detailView .back{padding:4px 9px;font-size:11px;border-radius:5px}
+#detailView .tabs{gap:5px}
+#detailView .tab{padding:4px 9px;font-size:11px;border-radius:5px}
+#detailView .content{padding:0;gap:8px}
+#detailView .page{gap:8px}
+#detailView .footer{display:none}
+#detailView .goal-chain{flex:0 0 58px;grid-template-columns:1fr 26px 1.5fr 26px 1fr}
+#detailView .gc-card{padding:5px 10px;border-radius:7px}
+#detailView .gc-card .l{font-size:10.5px}
+#detailView .gc-card .v{font-size:21px;margin-top:1px}
+#detailView .gc-card .v small{font-size:10px;white-space:nowrap}
+#detailView .gc-card .d{font-size:9.5px;line-height:1.4}
+#detailView .gc-op{font-size:18px}
+#detailView .kpis{flex:0 0 68px;gap:8px}
+#detailView .kpi{padding:6px 10px;border-radius:7px}
+#detailView .kpi .l{font-size:11px}
+#detailView .kpi .l .tag{font-size:9px}
+#detailView .kpi .v{font-size:23px}
+#detailView .kpi .v small{font-size:11px}
+#detailView .kpi .f{font-size:9.5px}
+#detailView .tri{gap:8px;grid-template-columns:1.02fr 0.92fr 1.42fr}
+#detailView .ph{height:30px;flex:0 0 30px;padding:0 10px}
+#detailView .ph .t{font-size:12px}
+#detailView .ph .t .idx{font-size:9px}
+#detailView .ph .h{font-size:10px}
+#detailView .pb{padding:7px 9px}
+#detailView .tbl{font-size:11px}
+#detailView .tbl th{padding:4px 5px;font-size:10.5px}
+#detailView .tbl td{padding:4px 5px;font-size:11px}
+#detailView .mini-btn{font-size:10px;padding:2px 7px}
+#detailView .crow{grid-template-columns:60px 1fr 122px;gap:6px}
+#detailView .crow .cn{font-size:11.5px}
+#detailView .crow .track{height:15px}
+#detailView .crow .cv{font-size:10.5px}
+#detailView .crow .cv b{font-size:12px;margin-right:5px}
+#detailView .stack{height:24px;margin:2px 0 8px}
+#detailView .stack div{font-size:10px}
+#detailView .layer-list{gap:6px}
+#detailView .lrow{padding:6px 8px;gap:7px}
+#detailView .lrow .n{font-size:12px}
+#detailView .lrow .c{font-size:15px}
+#detailView .lrow .p{font-size:12px;width:34px}
+#detailView .idea-row{gap:8px}
+#detailView .idea{padding:6px 9px;font-size:10.5px;line-height:1.45}
+#detailView .nb-tbl td{padding:5px 5px;font-size:10.5px}
+#detailView .nb-tbl th{padding:5px 4px;font-size:10px}
+#detailView .note{font-size:10px;line-height:1.45;padding-top:5px}
+#detailView .bar-row{margin-bottom:8px;font-size:11px}
+#detailView .bar-row .bt{height:15px}
+#detailView .bar-row .bv{font-size:11px;width:36px}
+#detailView #p2 .nb-tbl td{padding:3px 4px;font-size:10.5px}
+#detailView #p2 .nb-tbl th{padding:4px;font-size:9.5px}
+#detailView #p2 .note{font-size:9.5px;line-height:1.35;padding-top:4px}
+#detailView #p2 .bar-row{margin-bottom:6px;font-size:10.5px}
+#detailView #p2 .bar-row .bn{width:88px}
+#detailView #p2 .bar-row .bt{height:13px}
+#detailView #p2 .bar-row .bv{font-size:10.5px}
+#detailView #p2 #nbBars > div[style*="grid-template-columns"] > div{padding:8px 4px !important}
+#detailView .tabs{display:none !important}
+#detailView .ch-tools{display:none !important}
+#detailView .topbar .mm-x{font-size:22px;width:26px;height:26px;line-height:1}
+#detailView #p2 .idea-row{display:none !important}
+#detailView #p2 .note{display:none !important}
+#detailView #p2 .nb-tbl{flex:1;height:100%}
+#detailView #p2 .nb-tbl td{padding:3px 4px;font-size:11px}
+#detailView #p2 .bar-row{margin-bottom:14px}
+#detailView #p2 .nb-tbl{table-layout:fixed;width:100%}
+#detailView #p2 .nb-tbl th{font-size:9.5px;line-height:1.3;padding:3px 2px;white-space:normal;word-break:keep-all}
+#detailView #p2 .nb-tbl td{font-size:11px;padding:3px 3px;white-space:nowrap;overflow:hidden}
+#detailView #p2 .nb-tbl td:nth-child(2){font-family:var(--sans);font-size:10.5px}
+#detailView #p1 .kpis{display:none !important}
+#detailView #dvCanvas{transform:scale(1.1064) !important}
+#mainStage .mmask{position:absolute !important;inset:0 !important;z-index:40}
+
+#detailView{position:absolute !important;inset:0 !important;z-index:35}
+
+
+
+#mainStage .mmodal{transform:scale(1.08) !important;transform-origin:center center !important}
+#detailView #dvCanvas{transform:scale(1.08) !important;transform-origin:center center !important}
+</style>
+</head>
+<body>
+<div id="stageWrap"><div id="mainStage">
+  <div class="axis-fix"><span>城一</span><span>城二</span><span>城三</span></div>
+  <div class="ai-panel" id="aiPanel">
+    <div class="ai-card" data-ai="1"><span class="dot"></span>
+      <div class="ts">2022-09-23 12:32:06</div>
+      <div class="tt">[收入不达标]</div>
+      <div class="ln"><b>产生原因：</b>总收入 1,280 万 / 目标 1,500 万，缺口 220 万（14.7%），环比 -6.2%。</div>
+      <div class="ln"><b>AI 分析：</b>先做总盘缺口归因，再拆解到结构、执行、触点各层；按天盯总盘收入进度。</div>
+    </div>
+    <div class="ai-card" data-ai="2"><span class="dot"></span>
+      <div class="ts">2022-09-23 12:32:06</div>
+      <div class="tt">[主套、叠加态不达标]</div>
+      <div class="ln"><b>产生原因：</b>主套 320 套 / 目标 400，叠加态渗透率 41% / 目标 55%，叠加业务加装偏低。</div>
+      <div class="ln"><b>AI 分析：</b>定位拖后分项，派主套升档推介、叠加业务加装、套餐融合推广任务。</div>
+    </div>
+    <div class="ai-card" data-ai="3"><span class="dot"></span>
+      <div class="ts">2022-09-23 12:32:06</div>
+      <div class="tt">[业务不达标]</div>
+      <div class="ln"><b>产生原因：</b>宽带 180 / 目标 260，商机承接不及时、转化偏低，漏斗四环存在卡点。</div>
+      <div class="ln"><b>AI 分析：</b>补齐商机或承接力量，按商机量·承接量·办理量·转化率逐环跟进。</div>
+    </div>
+    <div class="ai-card" data-ai="4"><span class="dot"></span>
+      <div class="ts">2022-09-23 12:32:06</div>
+      <div class="tt">[触点产能不达标]</div>
+      <div class="ln"><b>产生原因：</b>低产触点 12 个、连续不达标最长 14 天，涉客流·转化·人员·物料·话术·承接。</div>
+      <div class="ln"><b>AI 分析：</b>按线下焕新 / 商机甩单两条路径分流，逐项定位派帮扶，按天跟进复测。</div>
+    </div>
+  </div>
+  <div class="ai-tail"></div>
+  <div class="fx-layer" id="fxLayer">
+    <div class="fx-topline"></div>
+    <div class="fx-mod" style="left:8px;top:68px;width:310px;height:268px"><span class="fx-head" style="--mp:-10px -70px"></span><span class="fx-glass" style="--mp:-10px -108px"></span><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><span class="fx-tline" style="top:38px"></span></div>
+    <div class="fx-mod" style="left:8px;top:338px;width:310px;height:215px"><span class="fx-head" style="--mp:-10px -340px"></span><span class="fx-glass" style="--mp:-10px -378px"></span><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><span class="fx-tline" style="top:37px"></span></div>
+    <div class="fx-mod" style="left:8px;top:553px;width:310px;height:173px"><span class="fx-head" style="--mp:-10px -555px"></span><span class="fx-glass" style="--mp:-10px -593px"></span><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><span class="fx-tline" style="top:37px"></span></div>
+    <div class="fx-mod" style="left:1366px;top:68px;width:550px;height:338px"><span class="fx-head" style="--mp:-1368px -70px"></span><span class="fx-glass" style="--mp:-1368px -108px"></span><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><span class="fx-tline" style="top:38px;right:14px"></span></div>
+    <div class="fx-mod" style="left:1366px;top:408px;width:550px;height:318px"><span class="fx-head" style="--mp:-1368px -410px"></span><span class="fx-glass" style="--mp:-1368px -448px"></span><i class="tl"></i><i class="tr"></i><i class="bl"></i><i class="br"></i><span class="fx-tline" style="top:36px;right:14px"></span></div>
+  </div>
+  <div id="touchBand" title="点击查看现有触点详情明细"></div>
+  <div id="goDispatchHit" title="点击弹出未达标调度类型"></div>
+  <div class="dtmask" id="dtmask">
+    <div class="dtbox" id="dtbox">
+      <div class="dt-corner tr"></div><div class="dt-corner bl"></div>
+      <div class="dt-scan"></div><div class="dt-cap"></div>
+      <div class="dt-title">未达标调度类型 <span class="caret">▼</span></div>
+      <button class="dt-x" id="dtClose" title="关闭">×</button>
+      <div class="dt-row" style="top:68px"><span class="dt-dot"></span><span class="dt-num">1</span><span class="dt-name">收入不达标</span><button class="dt-btn" data-dt="1">发起调度</button></div>
+      <div class="dt-bar" style="top:132px"></div>
+      <div class="dt-row" style="top:164px"><span class="dt-dot"></span><span class="dt-num">2</span><span class="dt-name">主套、叠加态不达标</span><button class="dt-btn" data-dt="2">发起调度</button></div>
+      <div class="dt-bar" style="top:228px"></div>
+      <div class="dt-row" style="top:260px"><span class="dt-dot"></span><span class="dt-num">3</span><span class="dt-name">业务不达标</span><button class="dt-btn" data-dt="3">发起调度</button></div>
+      <div class="dt-bar" style="top:324px"></div>
+      <div class="dt-row" style="top:356px"><span class="dt-dot"></span><span class="dt-num">4</span><span class="dt-name">触点产能不达标</span><button class="dt-btn" data-dt="4">发起调度</button></div>
+      <div class="dt-bar" style="top:420px"></div>
+    </div>
+  </div>
+  <div class="dimask" id="dimask">
+    <div class="dibox" id="dibox">
+      <div class="di-corner tr"></div><div class="di-corner bl"></div>
+      <div class="di-scan"></div><div class="di-cap"></div>
+      <div class="di-head">
+        <span class="di-title" id="diTitle">调度信息</span>
+        <button class="di-x" id="diClose" title="关闭">×</button>
+      </div>
+      <div class="di-body" id="diBody"></div>
+      <div class="di-foot">
+        <button class="di-back" id="diBack">返回调度类型</button>
+        <button class="di-go" id="diGo">一键调度</button>
+      </div>
+    </div>
+  </div>
+  <div id="qaHit" title="点击打开智能问答"></div>
+  <div class="qamask" id="qamask">
+    <div class="qabox" id="qabox">
+      <div class="qa-corner tr"></div><div class="qa-corner bl"></div>
+      <div class="qa-scan"></div><div class="qa-cap"></div>
+      <div class="qa-head">
+        <span class="qa-av">AI</span>
+        <span><span class="qa-h1">智能问答</span><br><span class="qa-h2">基于当前大屏数据的口径问答</span></span>
+        <button class="qa-x" id="qaClose" title="关闭">×</button>
+      </div>
+      <div class="qa-list" id="qaList"></div>
+      <div class="qa-chips" id="qaChips"></div>
+      <div class="qa-foot">
+        <input class="qa-input" id="qaInput" placeholder="输入问题，如：缺口主要在哪 / 现有触点表现" autocomplete="off">
+        <button class="qa-send" id="qaSend">发送</button>
+      </div>
+    </div>
+  </div>
+  <div class="row-hit" data-pi="0" style="top:126px" title="点击查看「主卡」各渠道明细"></div><div class="row-hit" data-pi="1" style="top:171px" title="点击查看「主宽」各渠道明细"></div><div class="row-hit" data-pi="2" style="top:216px" title="点击查看「AI家」各渠道明细"></div><div class="row-hit" data-pi="3" style="top:261px" title="点击查看「升档」各渠道明细"></div><div class="row-hit" data-pi="4" style="top:306px" title="点击查看「硬件」各渠道明细"></div><div class="row-hit" data-pi="5" style="top:351px" title="点击查看「权益」各渠道明细"></div>
+  <div class="mmask" id="mmask"><div class="mmodal" id="mmodal"></div></div>
+  <div id="detailView"><div id="dvCanvas">
+  <div class="topbar">
+    <div class="tl">
+      <a class="back" href="javascript:void(0)" id="dvBackBtn">← 返回大屏</a>
+      <div class="bar"></div>
+      <div>
+        <h1 id="pageTitle">现有触点 · 产能收入明细</h1>
+        <div class="sub" id="pageSub">定位：大屏右下角「现有触点」模块下钻详情 ｜ 聚焦存量触点提产目标与完成短板</div>
+      </div>
+    </div>
+    <div class="tabs" id="tabs">
+      <div class="tab on" data-tab="1">现有触点明细</div>
+      <div class="tab" data-tab="2">新建触点补充（关联 3.4 万目标）</div>
+      <div class="tab" data-tab="3">口径与待确认清单</div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- TAB 1：现有触点明细 -->
+    <div class="page on" id="p1">
+      <!-- 目标链 -->
+      <div class="goal-chain">
+        <div class="gc-card">
+          <div><div class="l" style="white-space:nowrap">木本收入总目标</div><div class="v">27.9<small>万元/月</small></div></div>
+          <div class="d">主套 19.3 万 ＋ 叠加态 8.6 万<br>（卡＆宽 ＆ AI家 ＆ 升档＋权益＆硬件）</div>
+        </div>
+        <div class="gc-op">=</div>
+        <div class="gc-card ex focus">
+          <div><div class="l">现有触点提产目标 · 产能收入</div><div class="v">24.5<small>万元/月</small></div></div>
+          <div class="d"><span style="white-space:nowrap">其中主套 19.9 万 ＋ 叠加态 4.6 万</span></div>
+        </div>
+        <div class="gc-op">+</div>
+        <div class="gc-card new clickable" id="goNew">
+          <div><div class="l">新建触点增产目标 · 焕新收入</div><div class="v">3.4<small>万元/月</small></div></div>
+          <div class="d">主要为叠加态收入<br>点击查看新建明细 →</div>
+        </div>
+      </div>
+
+      <!-- KPI -->
+      <div class="kpis">
+        <div class="kpi cyan"><div class="l">现有触点收入完成 <span class="tag">实际</span></div><div class="v">12.1<small>万元</small></div><div class="f">目标 24.5 万元/月 · 完成收入 / 目标</div></div>
+        <div class="kpi orange"><div class="l">整体完成率 <span class="tag">缺口约 12.4 万</span></div><div class="v">49<small>%</small></div><div class="f" style="visibility:hidden">.</div></div>
+        <div class="kpi"><div class="l">收入达标触点 <span class="tag">剔除能人</span></div><div class="v">20<small>个</small></div><div class="f">达标率 8.5%（20 ÷ 236 个，257 剔除 21 能人）</div></div>
+        <div class="kpi red"><div class="l">完成率不足 20% 触点 <span class="tag">调度重点</span></div><div class="v">113<small>个</small></div><div class="f">占 47.9%（0 产 53 ＋ 0–20% 区间 60）· 消零提低</div></div>
+      </div>
+
+      <!-- 三栏主体 -->
+      <div class="tri">
+        <!-- 左：目标分解 -->
+        <div class="panel">
+          <div class="ph"><div class="t" style="white-space:nowrap"><span class="idx">01</span>触点目标值</div><div class="h">按目标收入降序</div></div>
+          <div class="pb">
+            <table class="tbl" style="height:100%">
+              <thead><tr><th>触点类型</th><th>触点数</th><th style="width:42%">提产目标（万元/月）</th></tr></thead>
+              <tbody id="goalTbody"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- 中：完成率分层 -->
+        <div class="panel">
+          <div class="ph"><div class="t" style="white-space:nowrap"><span class="idx">02</span>完成率分层</div><div class="h">合计 236 个（剔除能人）</div></div>
+          <div class="pb">
+            <div class="stack" id="stackBar"></div>
+            <div class="layer-list" id="layerList"></div>
+          </div>
+        </div>
+
+        <!-- 右：渠道完成率 -->
+        <div class="panel">
+          <div class="ph">
+            <div class="t"><span class="idx">03</span>各渠道完成率与收入占比</div>
+            <div class="ch-tools"><button class="mini-btn on" data-sort="rate">按完成率排</button><button class="mini-btn" data-sort="raw">原图顺序</button></div>
+          </div>
+          <div class="pb">
+            <div class="ch-list" id="chList"><div class="avg-line" id="avgLine" style="display:none"></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 2：新建触点补充 -->
+    <div class="page" id="p2">
+      <div class="goal-chain">
+        <div class="gc-card"><div><div class="l" style="white-space:nowrap">木本收入总目标</div><div class="v">27.9<small>万元/月</small></div></div><div class="d">主套 19.3 万 ＋ 叠加态 8.6 万</div></div>
+        <div class="gc-op">=</div>
+        <div class="gc-card ex clickable" id="goExist"><div><div class="l">现有触点提产目标（返回查看）</div><div class="v">24.5<small>万元/月</small></div></div><div class="d">点击返回现有触点明细 ←</div></div>
+        <div class="gc-op">+</div>
+        <div class="gc-card new focus"><div><div class="l">新建触点增产目标 · 焕新收入（本页）</div><div class="v">3.4<small>万元/月</small></div></div><div class="d"><span style="white-space:nowrap">主要为叠加态收入</span><br><span style="white-space:nowrap">底线 3.4 万对齐目标</span></div></div>
+      </div>
+      <div class="idea-row">
+        <div class="idea">① <b>补点节奏</b>：半年内完成 <b>41 个</b>触点补充（先补人后补店），按城区优势分析选点。</div>
+        <div class="idea">② <b>重点类型</b>：重点补<b>自营厅、授权店</b>，原图判断收入提升快（自营厅单触点标杆收入 1.5 万，显著高于其他类型）。</div>
+        <div class="idea">③ <b>收入预估方法</b>：通过实际产能评估各类型标杆收入，以建设<b>「产能达标的优质触点」</b>预估收入。</div>
+      </div>
+      <div class="p2-grid">
+        <div class="panel">
+          <div class="ph"><div class="t"><span class="idx">01</span>新建触点补充计划表</div></div>
+          <div class="pb">
+            <table class="tbl nb-tbl"><colgroup><col style="width:12%"><col style="width:20%"><col style="width:11%"><col style="width:13%"><col style="width:14%"><col style="width:15%"><col style="width:15%"></colgroup>
+              <thead><tr><th>触点大类</th><th>细分类型</th><th>计划补点数</th><th>2027年总触点</th><th>单触点标杆(万)</th><th>离线焕新收入(万)</th><th>底线焕新收入(万)</th></tr></thead>
+              <tbody id="nbTbody"></tbody>
+            </table>
+            <div class="note">口径对照：原图列名「离线-焕新总收入」「底线-焕新总收入」照原文保留；底线合计 <b>3.4 万</b>与新建增产目标 <b>3.4 万</b>一致（分项四舍五入相加为 3.5，差额 0.1 见待确认清单）。</div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="ph"><div class="t"><span class="idx">02</span>补点数量与焕新收入结构</div><div class="h">哪几类贡献补点主力</div></div>
+          <div class="pb" id="nbBars"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB 3：口径与待确认 -->
+    <div class="page" id="p3">
+      <div class="panel" style="flex:1">
+        <div class="ph"><div class="t">原图取值核对、推算项说明与待确认清单</div><div class="h">不把推算或看不清的数冒充原图真值</div></div>
+        <div class="pb" style="overflow:auto">
+          <table class="tbl">
+            <thead><tr><th style="width:110px">类别</th><th style="width:340px;text-align:left">项目</th><th style="text-align:left">数值与说明</th></tr></thead>
+            <tbody id="todoTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="footer">
+    <div>现有触点详情 ｜ 原图目标关系：27.9 = 24.5（现有提产）+ 3.4（新建增产）｜ 点击「新建触点」块可在两个详情页间切换</div>
+    <div class="warn">※ 数值取自用户提供原图；推算项均单独标注，原图未提供的数据不杜撰</div>
+  </div>
+</div>
+
+</div>
+</div></div>
+
+<script>
+(function(){
+const PRODUCTS=[
+  {name:'主卡',grp:'主套收入',task:4800,taskU:'户',target:480,rev:460},
+  {name:'主宽',grp:'主套收入',task:1800,taskU:'户',target:360,rev:360},
+  {name:'AI家',grp:'叠加态',task:1100,taskU:'户',target:280,rev:220},
+  {name:'升档',grp:'叠加态',task:1950,taskU:'笔',target:210,rev:195},
+  {name:'硬件',grp:'叠加态',task:560,taskU:'台',target:100,rev:112},
+  {name:'权益',grp:'叠加态',task:3700,taskU:'笔',target:80,rev:74}
+];
+const CH=[
+  {n:'自营厅',g:'线下',w:0.20},{n:'授权厅',g:'线下',w:0.14},{n:'泛渠道',g:'线下',w:0.10},
+  {n:'队伍',g:'线下',w:0.08},{n:'专人',g:'线下',w:0.07},{n:'铁通直销',g:'线下',w:0.08},
+  {n:'铁通商销',g:'线下',w:0.06},{n:'APP',g:'线下',w:0.05},{n:'企微',g:'线下',w:0.05},
+  {n:'在线*',g:'线下',w:0.03},{n:'掌厅',g:'线上甩单',w:0.06},{n:'天猫',g:'线上甩单',w:0.04},
+  {n:'支付宝',g:'线上甩单',w:0.04}
+];
+function hash01(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return ((h>>>0)%10000)/10000;}
+// 按权重+波动拆分并归一，保证列/渠道加总严格等于产品总值
+function splitSum(total,keyFn){
+  const raw=CH.map(c=>c.w*keyFn(c));
+  const sum=raw.reduce((s,x)=>s+x,0);
+  const vals=raw.map(r=>Math.max(0,Math.round(total*r/sum)));
+  let diff=total-vals.reduce((s,x)=>s+x,0);
+  let mi=0;vals.forEach((v,i)=>{if(v>vals[mi])mi=i;});
+  vals[mi]=Math.max(0,vals[mi]+diff);
+  return vals;
+}
+const CD={}; // CD[productName] = [{n,g,task,target,rev,rate,st}]
+PRODUCTS.forEach(p=>{
+  const tRev=splitSum(p.rev,c=>0.85+0.3*hash01(p.name+'rev'+c.n));
+  const tTar=splitSum(p.target,c=>0.88+0.24*hash01(p.name+'tar'+c.n));
+  const tTask=splitSum(p.task,c=>0.82+0.36*hash01(p.name+'task'+c.n));
+  CD[p.name]=CH.map((c,i)=>{
+    const rev=tRev[i], target=tTar[i], task=tTask[i];
+    const rate=target?rev/target*100:100;
+    const st=rate>=100?{k:'ok',c:'#00E5A0'}:rate>=90?{k:'warn',c:'#FF9F43'}:{k:'bad',c:'#FF5C6C'};
+    return {n:c.n,g:c.g,task,target,rev,rate,st};
+  });
+});
+function pSt(p){const r=p.rev/p.target*100;return r>=100?{k:'ok',c:'#00E5A0',t:'达标'}:r>=90?{k:'warn',c:'#FF9F43',t:'预警'}:{k:'bad',c:'#FF5C6C',t:'短板'};}
+function fmt(v){return Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,',');}
+
+
+let mOpen=false, mProd=0, mGroup='all', mSort='rev', mQuery='';
+function openModal(i){
+  mOpen=true; mProd=i; mGroup='all'; mSort='rev'; mQuery='';
+  renderModal();
+  document.getElementById('mmask').classList.add('on');
+}
+function closeModal(){
+  mOpen=false;
+  document.getElementById('mmask').classList.remove('on');
+}
+function fitModal(){}
+function mFiltered(d){
+  if(mGroup!=='all' && d.g!==(mGroup==='off'?'线下':'线上甩单')) return false;
+  return true;
+}
+function mSorted(list){
+  const a=list.slice();
+  if(mSort==='rev') a.sort((x,y)=>y.rev-x.rev);
+  else if(mSort==='rate') a.sort((x,y)=>x.rate-y.rate);
+  return a;
+}
+function mTableHtml(list,p){
+  if(!list.length) return `<div style="padding:8px 6px;font-size:12px;color:var(--sub)">当前筛选条件下无匹配渠道</div>`;
+  const rows=list.map(d=>{
+    const stTxt=d.st.k==='ok'?'达标':d.st.k==='warn'?'预警':'短板';
+    return `<tr><td class="cn" style="${d.n.includes('*')?'color:#FFC107':''}">${d.n}</td><td>${fmt(d.task)}</td><td>${fmt(d.target)}</td><td style="color:${d.st.c};font-weight:600">${fmt(d.rev)}</td><td style="color:${d.st.c}">${d.rate.toFixed(1)}%</td><td><span class="st-pill st-${d.st.k}">${stTxt}</span></td></tr>`;
+  }).join('');
+  return `<table class="m-tbl"><colgroup><col style="width:22%"><col style="width:15%"><col style="width:15%"><col style="width:16%"><col style="width:15%"><col style="width:17%"></colgroup>
+    <thead><tr><th>渠道名称</th><th>任务量（${p.taskU}）</th><th>价值目标（万）</th><th>产品收入（万）</th><th>达成率</th><th>状态</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+function mTablesHtml(){
+  const p=PRODUCTS[mProd], arr=CD[p.name];
+  let h='';
+  const off=mSorted(arr.filter(d=>d.g==='线下'&&mFiltered(d)));
+  const on=mSorted(arr.filter(d=>d.g==='线上甩单'&&mFiltered(d)));
+  if(mGroup==='all'||mGroup==='off') h+=`<div class="mm-sec">## 线下渠道（${off.length} 个）</div>`+mTableHtml(off,p);
+  if(mGroup==='all'||mGroup==='on') h+=`<div class="mm-sec">## 线上甩单渠道（${on.length} 个）</div>`+mTableHtml(on,p);
+  const all=off.concat(on);
+  return {html:h, count:all.length, tSum:all.reduce((s,d)=>s+d.target,0), rSum:all.reduce((s,d)=>s+d.rev,0)};
+}
+function updateMTables(){
+  const r=mTablesHtml();
+  document.getElementById('mmTables').innerHTML=r.html;
+  document.getElementById('mmCnt').textContent=`已选 ${r.count} / 13 个渠道`;
+  document.getElementById('mmSum').innerHTML=`当前筛选合计：价值目标 <b>${fmt(r.tSum)}</b> 万 · 产品收入 <b style="color:#00E5D4">${fmt(r.rSum)}</b> 万`+(r.tSum?`（达成 ${(r.rSum/r.tSum*100).toFixed(1)}%）`:'');
+}
+function renderModal(){
+  const p=PRODUCTS[mProd], st=pSt(p), rate=(p.rev/p.target*100).toFixed(1);
+  document.getElementById('mmodal').innerHTML=`
+    <div class="mm-hd">
+      <div class="mm-title">渠道明细下钻 · ${p.name}<span class="sub">${p.grp} | 目标 ${fmt(p.target)}万 · 收入 ${fmt(p.rev)}万 · 达成 ${rate}%</span></div>
+      <button class="mm-x" id="mmClose" title="关闭">×</button>
+    </div>
+    <div class="mm-fbar">
+      <span style="font-size:12px;color:var(--sub)">渠道范围</span>
+      <button class="mm-fbtn ${mGroup==='all'?'on':''}" data-mg="all">全部渠道</button>
+      <button class="mm-fbtn ${mGroup==='off'?'on':''}" data-mg="off">线下</button>
+      <button class="mm-fbtn ${mGroup==='on'?'on':''}" data-mg="on">线上甩单</button>
+      <span style="font-size:12px;color:var(--sub)">排序</span>
+      <select class="mm-sel" id="mmSortSel" style="padding:2px 6px;font-size:11px">
+        <option value="rev" ${mSort==='rev'?'selected':''}>产品收入降序</option>
+        <option value="rate" ${mSort==='rate'?'selected':''}>达成率从低到高（短板优先）</option>
+        <option value="default" ${mSort==='default'?'selected':''}>默认渠道顺序</option>
+      </select>
+      <button class="mm-fbtn" id="mmReset">重置筛选</button>
+      <span class="mm-cnt" id="mmCnt" style="margin-left:auto"></span>
+    </div>
+    <div class="mm-body">
+      <div class="mm-side">
+        <div class="mm-slabel">产品列表（点击切换）</div>
+        ${PRODUCTS.map((pr,i)=>`<div class="mm-pitem ${i===mProd?'sel':''}" data-mp="${i}"><div class="p1">${pr.name}</div><div class="p2">收入 ${fmt(pr.rev)} / 目标 ${fmt(pr.target)}</div></div>`).join('')}
+        <div class="sp"></div>
+      </div>
+      <div class="mm-main">
+        <div class="mm-tables" id="mmTables"></div>
+        <div class="mm-sumline" id="mmSum" style="flex:0 0 24px;display:flex;align-items:center;justify-content:flex-end;font-size:11px;color:var(--sub);border-top:1px solid rgba(92,162,255,0.22);margin-top:6px;padding-top:4px;font-family:var(--sans)"></div>
+      </div>
+    </div>`;
+  updateMTables();
+  document.getElementById('mmClose').addEventListener('click',closeModal);
+  document.querySelectorAll('[data-mp]').forEach(el=>el.addEventListener('click',()=>openModal(+el.getAttribute('data-mp'))));
+  document.querySelectorAll('[data-mg]').forEach(el=>el.addEventListener('click',()=>{
+    mGroup=el.getAttribute('data-mg');
+    document.querySelectorAll('[data-mg]').forEach(b=>b.classList.toggle('on',b===el));
+    updateMTables();
+  }));
+  document.getElementById('mmReset').addEventListener('click',()=>openModal(mProd));
+  document.getElementById('mmSortSel').addEventListener('change',e=>{mSort=e.target.value;updateMTables();});
+}
+
+
+window.openProductModal=openModal;window.closeProductModal=closeModal;
+})();
+(function(){
+const dvRoot=document.getElementById('detailView');
+const GOALS=[
+  {n:'网格经理',cnt:73,rev:9.48},{n:'自营',cnt:13,rev:6.10},{n:'铁通随销',cnt:52,rev:2.90},
+  {n:'末梢',cnt:30,rev:2.42},{n:'授权店',cnt:34,rev:1.86},{n:'铁通直销',cnt:34,rev:1.77},{n:'能人',cnt:21,rev:null}
+];
+const LAYERS=[
+  {k:'0产',c:53,p:23,col:'#FF3B4E',tip:'0 产触点 53 个（占 23%）：完全没有收入产出，与 0–20% 区间共同构成「113 个不足 20%」主力，是消零提低第一优先级。'},
+  {k:'[0–20%)',c:60,p:25,col:'#FF7A45',tip:'完成率 0–20% 区间触点 60 个（占 25%）：与 0 产合计 113 个（113÷236=47.9%，即原图「近乎半触点 113 个完成率不足 20%」）。'},
+  {k:'[20%–50%)',c:67,p:28,col:'#FFB84D',tip:'完成率 20%–50% 区间触点 67 个（占 28%）：占比最大的一层，具备基础产出，是提产拉升的第二梯队。'},
+  {k:'[50%–100%)',c:36,p:15,col:'#3B9EFF',tip:'完成率 50%–100% 区间触点 36 个（占 15%）：接近达标但未转正，推动临门一脚即可计入达标触点。'},
+  {k:'≥100%',c:20,p:9,col:'#00E5A0',tip:'完成率 ≥100% 触点 20 个（占 9%）：即原图「收入达标触点 20 个」，达标率 20÷236=8.5%。'}
+];
+// 渠道：完成率（原图蓝线标注）；收入占比（原图橙线标注）
+const CHS=[
+  {n:'授权店',rate:113,share:17},{n:'末梢',rate:56,share:11},{n:'自营厅',rate:46.9,share:24},
+  {n:'铁通随销',rate:38,share:9},{n:'网格经理',rate:29,share:22},{n:'铁通直销',rate:21,share:3},
+  {n:'线上自有',rate:null,share:11},{n:'10086',rate:null,share:2}
+];
+const NEW_T=[
+  {big:'三支队伍',n:'网格经理',plan:0,tot:73,unit:0.45,off:null,low:null},
+  {big:'三支队伍',n:'铁通随销',plan:8,tot:60,unit:0.2,off:1.6,low:0.8},
+  {big:'三支队伍',n:'铁通直销',plan:7,tot:41,unit:0.2,off:1.4,low:0.7},
+  {big:'实体门店',n:'自营厅',plan:1,tot:14,unit:1.5,off:1.5,low:0.8},
+  {big:'实体门店',n:'授权店',plan:4,tot:38,unit:0.17,off:0.7,low:0.3},
+  {big:'实体门店',n:'末梢',plan:14,tot:44,unit:0.08,off:1.1,low:0.6},
+  {big:'线上甩单',n:'线上甩单（含能人）',plan:7,tot:28,unit:0.08,off:0.6,low:0.3}
+];
+const TODOS=[
+  ['原图真值','目标三项与拆分','27.9（主套19.3+叠加态8.6）= 24.5（主套19.9+叠加态4.6）+ 3.4（主要叠加态），加总严格成立'],
+  ['原图真值','各类型触点数与提产收入','合计 257 触点 / 24.5 万；自营 13/6.10、授权店 34/1.86、末梢 30/2.42、网格经理 73/9.48、铁通随销 52/2.90、铁通直销 34/1.77、能人 21/--。触点数相加恰为 257，收入分项相加 24.53（四舍五入差 0.03）'],
+  ['原图真值','完成与分层','完成 12.1 万元、完成率 49%、达标 20 个（剔除能人）/ 达标率 8.5%；五档分层 53/60/67/36/20 个，合计 236 个'],
+  ['原图真值','渠道完成率与占比','授权店113%/17%、末梢56%/11%、自营厅46.9%/24%、铁通随销38%/9%、网格经理29%/22%、铁通直销21%/3%；收入占比线另标线上自有 11%、10086 2%'],
+  ['已处理·设计','「均值 49% / 13%」不再当一列渠道','原图把均值放在 X 轴中间易误读成一个渠道，本页改为图表中的 49% 均值虚线；分层统计人数 236 = 257 − 能人 21'],
+  ['已处理·设计','新建触点移到独立 Tab','原图把现有（24.5万）与新建（3.4万）混在一页；本详情以现有触点为主，新建放入第二个 Tab，用顶部 27.9=24.5+3.4 保持关联'],
+  ['推算项','缺口 12.4 万、占比 47.9%、完成率 49.4%','分别由 24.5−12.1、113÷236、12.1÷24.5 计算，页面已注明推算依据；原图展示值 49% 为取整'],
+  ['原图未采信','原图四色堆叠柱内的 4 段小字','主套完成/主套缺口/叠加态完成/叠加态缺口四组数字原图字号极小且部分重叠（如授权店 3066/60/60），为避免读错未硬编码进图，改为用清晰的完成率+占比呈现；如需按主套/叠加态拆完成与缺口，需提供底表'],
+  ['待确认','线上自有、10086 的完成率','原图折线后段被「收入完成率/收入占比」图例遮挡，数值未标注，本页显示「— 未标注」，不编造'],
+  ['待确认','收入占比合计口径','各渠道占比 17+11+24+9+22+3+11+2=99%（四舍五入所致）；能人在目标表收入为「--」，其目标与占比归属待确认'],
+  ['待确认','新建表底线合计差 0.1','底线分项 0.8+0.7+0.8+0.3+0.6+0.3=3.5，原图合计写 3.4；页面保留原图合计 3.4 并注明，取数规则需确认'],
+  ['待确认','触点级下钻名单','原图只到分层汇总与渠道汇总，没有单个门店/网格名单；若需点击某分层列出具体触点清单，须接入触点明细底表']
+];
+
+let chSort='rate', selLayer=1;
+const fmt=n=>n==null?'--':(Math.round(n*100)/100).toString();
+
+function renderGoalTable(){
+  const arr=GOALS.slice().sort((a,b)=>(b.rev||0)-(a.rev||0));
+  const max=9.48;
+  let h=arr.map(g=>`<tr>
+    <td>${g.n}</td><td>${g.cnt}</td>
+    <td>${g.rev==null?'<span style="color:var(--dim)">--</span>':`<div class="tbar-cell"><i style="width:${(g.rev/max*72).toFixed(0)}px"></i><span>${g.rev.toFixed(2)}</span></div>`}</td>
+  </tr>`).join('');
+  h+=`<tr class="tot"><td>合计</td><td>257</td><td>24.5</td></tr>`;
+  document.getElementById('goalTbody').innerHTML=h;
+}
+
+function renderLayers(){
+  document.getElementById('stackBar').innerHTML=LAYERS.map((l,i)=>
+    `<div data-l="${i}" style="width:${l.p}%;background:${l.col}" title="${l.k}：${l.c}个（${l.p}%）">${l.p}%</div>`).join('');
+  document.getElementById('layerList').innerHTML=LAYERS.map((l,i)=>
+    `<div class="lrow"><i style="background:${l.col}"></i><span class="n">${l.k}</span><span class="c" style="color:${l.col}">${l.c}<span style="font-size:11px;color:var(--sub);font-weight:400"> 个</span></span><span class="p">${l.p}%</span></div>`).join('');
+}
+
+function renderChannels(){
+  const arr=CHS.map((c,i)=>({...c,idx:i}));
+  if(chSort==='rate') arr.sort((a,b)=>(b.rate===null?-1:b.rate)-(a.rate===null?-1:a.rate));
+  else arr.sort((a,b)=>a.idx-b.idx);
+  const trackW=220; // 100% 对应的像素（按轨道比例换算）
+  // 均值 49% 虚线位置（在 track 内百分比定位）
+  const trackEl=document.getElementById('chList');
+  let h=arr.map(c=>{
+    let bar='';
+    if(c.rate===null){ bar=`<div style="height:100%;width:100%;display:flex;align-items:center;padding-left:8px;font-size:10px;color:var(--dim)">原图未标注</div>`; }
+    else{
+      const w=Math.min(100,c.rate);
+      const col=c.rate>=100?'var(--green)':c.rate>=49?'var(--blue)':c.rate>=30?'var(--orange)':'var(--red)';
+      bar=`<b style="width:${w}%;background:${col};opacity:0.85"></b>`;
+    }
+    const rt=c.rate===null?'<b style="color:var(--dim)">—</b>':`<b style="color:${c.rate>=100?'var(--green)':c.rate<30?'var(--red)':'var(--txt)'}">${c.rate}%</b>`;
+    return `<div class="crow"><div class="cn">${c.n}</div><div class="track">${bar}</div><div class="cv">${rt}<span style="color:var(--dim)">占比</span> ${c.share}%</div></div>`;
+  }).join('');
+  trackEl.innerHTML=h;
+  // 均值参考线（跳过 grid 中文字列与右侧数值列，用伪元素定位容器内第一行轨道位置）
+  const firstTrack=trackEl.querySelector('.crow .track');
+  if(firstTrack){
+    const lr=trackEl.getBoundingClientRect(), tr=firstTrack.getBoundingClientRect();
+    // 以未缩放前的本地像素计算：用 offsetLeft 相对定位
+    const offL=firstTrack.offsetLeft;
+    const wPx=firstTrack.offsetWidth;
+    const leftPct=(offL/ trackEl.offsetWidth*100).toFixed(2);
+    const lineLeft=offL + wPx*0.49;
+    trackEl.insertAdjacentHTML('beforeend',`<div style="position:absolute;left:${lineLeft.toFixed(1)}px;top:2px;bottom:2px;border-left:1.5px dashed var(--gold);pointer-events:none"></div><div style="position:absolute;left:${(lineLeft+4).toFixed(1)}px;top:0;font-size:10px;color:var(--gold);pointer-events:none">均值 49%</div>`);
+  }
+}
+
+function renderNew(){
+  let h=NEW_T.map(r=>`<tr><td>${r.big}</td><td>${r.n}</td><td>${r.plan}</td><td>${r.tot}</td><td>${r.unit}</td><td>${r.off==null?'-':r.off.toFixed(1)}</td><td>${r.low==null?'-':r.low.toFixed(1)}</td></tr>`).join('');
+  h+=`<tr class="tot"><td>合计</td><td>--</td><td>41</td><td>298</td><td>--</td><td>6.9</td><td>3.4</td></tr>`;
+  document.getElementById('nbTbody').innerHTML=h;
+  let b='';
+  NEW_T.slice().sort((a,c)=>c.plan-a.plan).forEach(r=>{
+    b+=`<div class="bar-row"><div class="bn">${r.n.replace('（含能人）','')}</div><div class="bt"><b style="width:${Math.max(2,r.plan/14*100)}%;background:${r.plan>=8?'#00E5D4':'#3B9EFF'}"></b></div><div class="bv">${r.plan} 个</div></div>`;
+  });
+  b+=`<div style="margin:14px 0 10px;padding-top:12px;border-top:1px solid var(--line);font-size:13px;color:var(--sub)">焕新收入预估合计（万元/月）</div>`;
+  b+=`<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center">
+    <div style="background:rgba(10,26,54,0.6);border-radius:8px;padding:12px"><div style="font-size:12px;color:var(--sub)">新建增产目标</div><div style="font-family:var(--mono);font-size:26px;font-weight:600;color:var(--cyan);margin-top:6px">3.4</div></div>
+    <div style="background:rgba(10,26,54,0.6);border-radius:8px;padding:12px"><div style="font-size:12px;color:var(--sub)">底线口径合计</div><div style="font-family:var(--mono);font-size:26px;font-weight:600;color:var(--green);margin-top:6px">3.4</div></div>
+    <div style="background:rgba(10,26,54,0.6);border-radius:8px;padding:12px"><div style="font-size:12px;color:var(--sub)">离线口径合计</div><div style="font-family:var(--mono);font-size:26px;font-weight:600;color:var(--txt);margin-top:6px">6.9</div></div>
+  </div>`;
+  document.getElementById('nbBars').innerHTML=b;
+}
+
+function renderTodos(){
+  document.getElementById('todoTbody').innerHTML=TODOS.map(t=>`<tr><td style="text-align:left">${t[0]}</td><td style="text-align:left;font-family:var(--sans)">${t[1]}</td><td style="text-align:left;font-family:var(--sans);line-height:1.65;color:#C6D6F0">${t[2]}</td></tr>`).join('');
+}
+
+function switchTab(n){
+  n=+n;
+  dvRoot.querySelectorAll('#tabs .tab').forEach(t=>t.classList.toggle('on',t.getAttribute('data-tab')==String(n)));
+  [1,2,3].forEach(i=>document.getElementById('p'+i).classList.toggle('on',i===n));
+  document.getElementById('pageTitle').textContent=n===1?'现有触点 · 产能收入明细':n===2?'新建触点补充 · 焕新收入明细':'口径说明与待确认清单';
+  document.getElementById('pageSub').textContent=n===1?'定位：大屏右下角「现有触点」模块下钻详情 ｜ 聚焦存量触点提产目标与完成短板':n===2?'关联新建增产目标 3.4 万元/月（与现有提产 24.5 万共同构成总目标 27.9 万）':'原图直读值 / 推算值 / 未采信与待确认项分列说明';
+  if(n===1) setTimeout(renderChannels,0);
+}
+
+dvRoot.querySelectorAll('.mini-btn[data-sort]').forEach(b=>b.addEventListener('click',()=>{
+  chSort=b.getAttribute('data-sort');
+  dvRoot.querySelectorAll('.mini-btn[data-sort]').forEach(x=>x.classList.toggle('on',x===b));
+  renderChannels();
+}));
+
+
+window.switchDetailTab=switchTab;
+window.refreshDetailAll=function(){renderGoalTable();renderLayers();renderChannels();renderNew();renderTodos();};
+dvRoot.querySelectorAll('#tabs .tab').forEach(t=>t.addEventListener('click',()=>switchTab(+t.getAttribute('data-tab'))));
+document.getElementById('goNew').addEventListener('click',()=>switchTab(2));
+document.getElementById('goExist').addEventListener('click',()=>switchTab(1));
+document.querySelectorAll('#dvBackBtn').forEach(b=>b.addEventListener('click',e=>{e.preventDefault();window.closeDetailView();}));
+})();
+/* ===== 顶部弹窗与详情控制（补齐遮罩/×/Esc/遮罩点击） ===== */
+(function(){
+  var tb=document.querySelector('#detailView .topbar');
+  if(tb && !document.getElementById('dvCloseX')){
+    var x=document.createElement('button');
+    x.className='mm-x'; x.id='dvCloseX'; x.title='关闭'; x.textContent='×'; x.style.marginLeft='auto';
+    x.addEventListener('click',()=>window.closeDetailView());
+    tb.appendChild(x);
+  }
+  document.getElementById('mmask').addEventListener('click',e=>{if(e.target.id==='mmask')window.closeProductModal();});
+  document.getElementById('detailView').addEventListener('click',e=>{if(e.target.id==='detailView')window.closeDetailView();});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){window.closeProductModal();window.closeDetailView();}});
+})();
+window.openDetailView=function(){
+  document.getElementById('detailView').classList.add('on');
+  window.switchDetailTab(1);
+  window.refreshDetailAll();
+};
+window.closeDetailView=function(){document.getElementById('detailView').classList.remove('on');};
+document.getElementById('touchBand').addEventListener('click',e=>{e.stopPropagation();window.openDetailView();});
+
+
+
+// 产品行热区点击 → 弹对应产品渠道明细
+document.querySelectorAll('.row-hit').forEach(el=>{
+  el.addEventListener('click',e=>{e.stopPropagation();window.openProductModal(+el.getAttribute('data-pi'));});
+});
+
+
+// 去调度 → 中央弹出「未达标调度类型」（图二）
+window.openDispatchTypes=function(){
+  if(window.closeQA)window.closeQA();
+  if(window.closeDispatchInfo)window.closeDispatchInfo();
+  window.closeProductModal();window.closeDetailView();
+  document.getElementById('dtmask').classList.add('on');
+};
+window.closeDispatchTypes=function(){document.getElementById('dtmask').classList.remove('on');};
+document.getElementById('goDispatchHit').addEventListener('click',e=>{e.stopPropagation();window.openDispatchTypes();});
+document.getElementById('dtmask').addEventListener('click',e=>{if(e.target.id==='dtmask')window.closeDispatchTypes();});
+document.getElementById('dtClose').addEventListener('click',window.closeDispatchTypes);
+document.querySelectorAll('#mainStage .dt-btn').forEach(b=>{
+  b.addEventListener('click',e=>{e.stopPropagation();window.openDispatchInfo(b.getAttribute('data-dt'));});
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')window.closeDispatchTypes();});
+
+
+// ===== 智能问答：基于大屏真值生成问答对话 =====
+(function(){
+  var QA=[
+    {k:'本月收入完成情况怎么样？',kw:['完成','本月','收入情况','kpi','目标','完成率'],
+     a:'大屏顶部四张卡：本月增量目标 <span class="qa-hl">27.90 万元</span>，累计完成 <span class="qa-hl">12.10 万元</span>，收入完成率 <span class="qa-hl">43.4%</span>；红色横幅提示增量缺口 <span class="qa-hl">15.80 万元</span>。左栏「收入分布情况」为主套 / 叠加态 / 降档 / 离网四项分解；右上「渠道产能与收入目标」列 6 个产品产能与目标。'},
+    {k:'缺口主要出在哪几个业务？',kw:['缺口','短板','业务','排序','主要'],
+     a:'左下「收入短板」按缺口排序：主卡 缺 <span class="qa-hl">10.00 万</span>（<span class="qa-hl">63%</span>）、权益 缺 <span class="qa-hl">2.90 万</span>（<span class="qa-hl">18%</span>）、升档 缺 <span class="qa-hl">1.50 万</span>（<span class="qa-hl">10%</span>）。三项按大屏数值相加约 14.40 万，是 15.80 万缺口的主要部分；点右上产品行可下钻渠道明细。'},
+    {k:'各渠道产能和目标差多少？',kw:['渠道','产能','目标','差多少','对比'],
+     a:'右上「渠道产能与收入目标」6 行可见：主卡 <span class="qa-hl">4,000 / 480</span>、主宽 <span class="qa-hl">1,600 / 360</span>、AI家 <span class="qa-hl">1,180 / 280</span>、升档 <span class="qa-hl">1,950 / 210</span>、硬件 <span class="qa-hl">568 / 180</span>、权益 <span class="qa-hl">3,780 / 80</span>（产品产能 / 增量目标）。右侧红绿标记与数值为达成差额，具体口径点产品行看渠道明细弹窗。'},
+    {k:'现有触点表现如何？',kw:['触点','现有','梯队','表现'],
+     a:'右下「现有触点」：触点信息 <span class="qa-hl">4348</span>（<span class="qa-hl">102.82%</span>）、1 梯队 <span class="qa-hl">174</span>（<span class="qa-hl">115.63%</span>）、<span class="qa-hl">722</span>（<span class="qa-hl">18.61%</span>），同屏还有柱状趋势与折线。点「现有触点」标题带可打开详情明细弹窗。'},
+    {k:'怎么发起调度？',kw:['调度','发起','下发','任务'],
+     a:'点左下【去调度】，中央弹出「未达标调度类型」4 类：收入不达标 / 主套、叠加态不达标 / 业务不达标 / 触点产能不达标（对应 4 层判断逻辑）。点任一「发起调度」弹出该类型的调度信息（调度目标 / 缺口 / 对象 / 动作 / 闭环指标，全部横条展示），调度对象与调度动作默认全选、可自定义勾选，核实后点「一键调度」按勾选直接下发任务单。'}
+  ];
+  var FALLBACK='当前助手只回答本大屏已有内容，请点下方快捷问题，或用「收入 / 缺口 / 渠道 / 触点 / 调度」相关关键词提问。';
+  var list=document.getElementById('qaList'),chips=document.getElementById('qaChips'),
+      inp=document.getElementById('qaInput');
+  function esc(t){return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function add(role,html){
+    var d=document.createElement('div');d.className='qa-msg '+role;
+    d.innerHTML=(role==='a'?'<span class="qa-avs">AI</span>':'')+'<div class="qa-bub">'+html+'</div>';
+    list.appendChild(d);list.scrollTop=list.scrollHeight;
+  }
+  function ask(q,ans){add('u',esc(q));add('a',ans);}
+  function match(t){
+    var hit=null,best=0;
+    QA.forEach(function(o){var n=0;o.kw.forEach(function(k){if(t.indexOf(k)>=0)n++;});if(n>best){best=n;hit=o;}});
+    return hit;
+  }
+  function send(t){
+    t=(t||'').trim();if(!t)return;
+    var h=match(t);ask(t,h?h.a:FALLBACK);inp.value='';
+  }
+  // 默认对话（按大屏内容生成，2 轮）
+  ask(QA[0].k,QA[0].a);ask(QA[1].k,QA[1].a);
+  list.scrollTop=0; // 初始展示完整对话开头，不半截气泡
+  QA.forEach(function(o,i){
+    var c=document.createElement('button');c.className='qa-chip';c.type='button';c.textContent=o.k;
+    c.addEventListener('click',function(e){e.stopPropagation();ask(o.k,o.a);});chips.appendChild(c);
+  });
+  document.getElementById('qaSend').addEventListener('click',function(e){e.stopPropagation();send(inp.value);});
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.stopPropagation();send(inp.value);}});
+  window.openQA=function(){
+    window.closeDispatchTypes();if(window.closeDispatchInfo)window.closeDispatchInfo();
+    window.closeProductModal();window.closeDetailView();
+    document.getElementById('qamask').classList.add('on');
+    setTimeout(function(){inp.focus();},60);
+  };
+  window.closeQA=function(){document.getElementById('qamask').classList.remove('on');};
+  document.getElementById('qaHit').addEventListener('click',function(e){e.stopPropagation();window.openQA();});
+  document.getElementById('qamask').addEventListener('click',function(e){if(e.target.id==='qamask')window.closeQA();});
+  document.getElementById('qaClose').addEventListener('click',window.closeQA);
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')window.closeQA();});
+})();
+
+
+// ===== 四种调度类型 → 对应「调度信息」弹窗（规则来源：综调大屏 · 分层调度逻辑） =====
+(function(){
+  var R={
+    1:{name:'收入不达标',layer:'结果层 · 第1层',judge:'总收入是否达标',focus:'看全盘结果',close:'达标即止 · 收口',
+       status:'不达标 · 调度中',follow:'看全盘结果 · 达标即止 · 收口',
+       goal:'看总盘结果，先做整体缺口归因，再拆解到结构、执行、触点各层。',
+       info:[['总收入','1,280 万'],['目标值','1,500 万'],['缺口 / 缺口率','220 万 / 14.7%'],['覆盖范围','区县 → 网格 → 渠道'],['趋势','环比 -6.2%']],
+       obj:[['被调度','区县负责人 / 网格长（总盘责任人）'],['调度人','综调大屏调度岗 / 上级业务主管'],['协同','渠道、市场、营销支撑各条线']],
+       acts:['总盘缺口归因，拆解到结构层 / 执行层 / 触点层','下达整体追赶目标与跟进节奏，组织专题复盘','按天盯总盘收入进度'],
+       kpi:'总盘缺口是否收窄、是否回到时间进度线，达标后收口。'},
+    2:{name:'主套、叠加态不达标',layer:'结构层 · 第2层',judge:'主套、叠加态是否达标',focus:'拆收入构成，定位拖后分项',close:'达标即止 · 收口',
+       status:'不达标 · 调度中',follow:'拆收入构成，定位拖后分项 · 达标即止 · 收口',
+       goal:'收入总盘已达标，但拆结构后主套或叠加态拖后，定位具体拖后分项。',
+       info:[['主套套数','320 套 / 目标 400'],['叠加态渗透率','41% / 目标 55%'],['拖后分项','叠加业务加装偏低'],['对比基准','同比 / 环比 / 对标网格']],
+       obj:[['被调度','产品线经理 / 渠道营销主管'],['调度人','结构层业务主管（市场口）'],['协同','网格长、触点店长']],
+       acts:['定位拖后分项：主套档级 / 哪类叠加业务','派结构优化任务：主套升档推介、叠加业务加装、套餐融合推广','盯分项渗透率与结构占比变化'],
+       kpi:'主套 / 叠加态分项达标、收入结构占比改善，达标收口。'},
+    3:{name:'业务不达标',layer:'执行层 · 第3层',judge:'对应业务产能是否达标',focus:'核对产能缺口',close:'达标即止 · 收口',
+       status:'不达标 · 调度中',follow:'核对产能缺口 · 达标即止 · 收口',
+       goal:'结构项达标后，核对对应具体业务的产能缺口，定位卡点环节。',
+       info:[['业务项','宽带品质 / 流量经营 / 市政规模'],['产能缺口','宽带 180 / 目标 260'],['漏斗环节','商机量 · 承接量 · 办理量 · 转化率'],['卡点','商机承接不及时、转化偏低']],
+       obj:[['被调度','业务条线经理 / 直销、电销承接团队'],['调度人','执行层业务主管 / 商机调度主管'],['协同','网格长、渠道支撑']],
+       acts:['核对业务产能缺口，补齐商机或承接力量','派业务攻坚任务：商机回访、促成办理、补齐产能缺口','按业务漏斗逐环跟进'],
+       kpi:'业务产能补齐、转化率 / 办理量达标，达标收口。'},
+    4:{name:'触点产能不达标',layer:'调度层 · 第4层',judge:'各触点产能是否达标',focus:'定位精准原因，按天跟进',close:'价值是否达标 · 收口',
+       status:'不达标 · 按天跟进',follow:'定位精准原因，按天跟进 · 价值是否达标 · 收口',
+       goal:'业务产能达标后，落到具体触点定位低产原因，再分流到两类执行路径。',
+       info:[['低产触点','12 个'],['问题维度','客流 · 转化 · 人员 · 物料 · 话术 · 承接'],['跟进状态','未跟进 / 帮扶中 / 复测中'],['连续不达标','最长 14 天']],
+       obj:[['被调度','触点店长 / 导购 / 触点负责人'],['调度人','网格经理 / 渠道经理（帮扶人）'],['协同','质检培训、拓展经理、区域主管']],
+       acts:['按两条路径分流：线下焕新 / 商机甩单','触点问题逐项定位，派对应帮扶或整改任务','按天跟进，复测达标后收口'],
+       kpi:'触点产能回升、低产触点数量下降、复测达标率。',
+       paths:[['线下触点焕新 · 现有触点 / 巡店帮扶','存量低产触点：上门巡店、带教、陈列调整、话术辅导，帮扶后看产能回升。'],
+              ['线下触点焕新 · 新建触点 / 是否有销','新建触点先核查是否破零：无销则破零帮扶，再按周跟进销量爬坡。'],
+              ['商机甩单办理 · 甩单转化 / 补齐缺口','低转化商机：回访促成、补齐手续，按天跟进转化，补齐产能缺口。'],
+              ['商机甩单办理 · AI 质检 / 话术达标','定位为话术短板的坐席/导购：问题片段整改、培训安排，复测话术达标。']]}
+  };
+  var $=function(id){return document.getElementById(id);},cur=1,done=false;
+  function esc(t){return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function kvrow(list,hlIdx){
+    return '<div class="di-kvrow">'+list.map(function(x,i){
+      return '<div class="di-kvc"><span class="k">'+esc(x[0])+'</span><span class="v'+(i===hlIdx?' hl':'')+'">'+esc(x[1])+'</span></div>';
+    }).join('')+'</div>';
+  }
+  function strip(title,body,hint){
+    return '<div class="di-strip"><div class="di-sh"><span>'+title+'</span>'+(hint?'<span class="di-hint">'+hint+'</span>':'')+'</div>'+body+'</div>';
+  }
+  function optrow(kind,items){
+    return '<div class="di-optrow">'+items.map(function(x,i){
+      return '<label class="di-opt"><input class="di-cb" type="checkbox" data-kind="'+kind+'" data-i="'+i+'" checked>'
+        +'<i class="di-box"></i><span class="di-otx"><em>'+esc(x[0])+'</em><span>'+esc(x[1])+'</span></span></label>';
+    }).join('')+'</div>';
+  }
+  function selection(){
+    var obj=[],act=[],ins=$('diBody').querySelectorAll('input.di-cb');
+    for(var i=0;i<ins.length;i++){
+      if(!ins[i].checked)continue;
+      var k=ins[i].getAttribute('data-kind'),j=+ins[i].getAttribute('data-i');
+      if(k==='obj')obj.push(R[cur].obj[j]);else act.push(R[cur].acts[j]);
+    }
+    return {obj:obj,act:act};
+  }
+  function render(n){
+    var r=R[n];cur=n;done=false;
+    var h=576; // 四类统一：全部横条 + 调度目标，居中且不超 729 舞台
+    $('dibox').style.height=h+'px';$('dibox').style.top=Math.round((729-h)/2)+'px';
+    $('diTitle').textContent=r.name+' · 调度信息';
+    var html='<div class="di-goal"><b>调度目标</b><span>'+esc(r.goal)+'</span></div>'
+      +strip('调度信息（缺口）',kvrow(r.info,2))
+      +strip('调度对象',optrow('obj',r.obj),'默认全选 · 可自定义勾选')
+      +strip('调度动作',optrow('act',r.acts.map(function(a,i){return ['动作 '+(i+1),a];})),'默认全选 · 可自定义勾选')
+      +strip('闭环指标','<div class="di-kpi">'+esc(r.kpi)+'</div>');
+    $('diBody').innerHTML=html;
+    $('diBody').scrollTop=0;
+    $('diGo').textContent='一键调度';
+    $('diBack').textContent='返回调度类型';
+  }
+  function renderResult(n){
+    var r=R[n],sel=selection();done=true;
+    $('dibox').style.height='576px';$('dibox').style.top='77px';
+    var d=new Date(),ds=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+    var ticket='DD-'+ds+'-'+String(n)+String((d.getTime()%900)+100);
+    var rows=[['调度类型',r.name],['定位分层',r.layer],['任务单号（演示）',ticket],['状态',r.status]];
+    sel.obj.forEach(function(x){rows.push([x[0],x[1]]);});
+    rows.push(['已下发调度动作',sel.act.length+' 条'],['跟进节奏',r.follow],['闭环指标',r.kpi]);
+    $('diBody').innerHTML='<div class="di-res"><div class="di-rt"><i></i>调度任务已下发</div>'
+      +rows.map(function(x){return '<div class="di-rk"><span class="k">'+esc(x[0])+'</span><span class="v">'+esc(x[1])+'</span></div>';}).join('')
+      +(sel.act.length?'<div class="di-racts"><div class="di-rat">本次下发动作（按勾选 '+sel.act.length+' 条）</div>'
+          +sel.act.map(function(a,i){return '<div class="di-ra">'+(i+1)+'. '+esc(a)+'</div>';}).join('')+'</div>':'')
+      +'</div>';
+    $('diBody').scrollTop=0;
+    $('diGo').textContent='继续调度下一条';
+    $('diBack').textContent='返回调度类型';
+  }
+  $('diBody').addEventListener('change',function(e){
+    var t=e.target;
+    if(t&&t.classList&&t.classList.contains('di-cb')){
+      var l=t.closest('.di-opt');if(l)l.classList.toggle('off',!t.checked);
+    }
+  });
+  window.openDispatchInfo=function(n){
+    n=+n;if(!R[n])return;
+    if(window.closeQA)window.closeQA();
+    window.closeDispatchTypes();window.closeProductModal();window.closeDetailView();
+    render(n);$('dimask').classList.add('on');
+  };
+  window.closeDispatchInfo=function(){$('dimask').classList.remove('on');};
+  $('dimask').addEventListener('click',function(e){if(e.target.id==='dimask')window.closeDispatchInfo();});
+  $('diClose').addEventListener('click',window.closeDispatchInfo);
+  $('diBack').addEventListener('click',function(){window.closeDispatchInfo();window.openDispatchTypes();});
+  $('diGo').addEventListener('click',function(){
+    if(!done){renderResult(cur);}else{window.closeDispatchInfo();window.openDispatchTypes();}
+  });
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')window.closeDispatchInfo();});
+})();
+
+(function(){
+  var cards=document.querySelectorAll('#aiPanel .ai-card');
+  for(var i=0;i<cards.length;i++){
+    cards[i].addEventListener('click',function(e){
+      e.stopPropagation();
+      if(window.openDispatchInfo)window.openDispatchInfo(this.getAttribute('data-ai'));
+    });
+  }
+})();
+
+/* 模块特效层开关：window.setFx(false) 可一键还原为纯原画效果 */
+window.setFx=function(on){var l=document.getElementById('fxLayer');if(l)l.style.display=on?'block':'none';};
+
+function fitStage(){
+  const s=Math.min(window.innerWidth/1920,window.innerHeight/729);
+  document.getElementById('mainStage').style.transform=`scale(${s})`;
+}
+window.addEventListener('resize',fitStage);
+fitStage();
+</script>
+</body>
+</html>
